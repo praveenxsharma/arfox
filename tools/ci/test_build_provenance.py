@@ -31,10 +31,10 @@ TOOL_URL = "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/tool-ta
 class BuildProvenanceTest(unittest.TestCase):
     def test_apk_metadata_and_signer_are_parsed(self):
         actual = parse_badging(
-            "package: name='org.mozilla.fenix.debug' versionCode='5' versionName='162.0.2'\n"
+            "package: name='com.overengineer.arfox' versionCode='5' versionName='162.0.2'\n"
             "sdkVersion:'26'\ntargetSdkVersion:'36'\n"
         )
-        self.assertEqual(actual["package_id"], "org.mozilla.fenix.debug")
+        self.assertEqual(actual["package_id"], "com.overengineer.arfox")
         self.assertEqual(actual["version_name"], "162.0.2")
         self.assertEqual(actual["min_sdk"], "26")
         self.assertEqual(parse_signers("Verifies\nNumber of signers: 1\nSigner #1 certificate SHA-256 digest: " + SHA), [SHA])
@@ -44,7 +44,7 @@ class BuildProvenanceTest(unittest.TestCase):
             parse_badging("not an APK")
 
     def test_real_build_tools_37_min_field_and_legacy_alias(self):
-        package = "package: name='org.mozilla.fenix.debug' versionCode='1' versionName='1.0.2652'\n"
+        package = "package: name='com.overengineer.arfox' versionCode='1' versionName='1.0.2652'\n"
         # Extracted from an authentic Fenix ARM64 APK using Build-Tools 37.0.0.
         fields = "minSdkVersion:'26'\ntargetSdkVersion:'37'\n"
         result = parse_badging(package + fields)
@@ -95,28 +95,31 @@ class BuildProvenanceTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 parse_signers(bad)
 
-    def test_exact_arm64_split_selection_never_uploads_other_splits(self):
+    def test_exact_supported_abi_split_selection_never_uploads_other_splits(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             out = root / APK_OUTPUT_DIRECTORY
             out.mkdir(parents=True)
-            (out / "fenix-armeabi-v7a-debug.apk").touch()
             (out / "fenix-x86_64-debug.apk").touch()
             with self.assertRaises(ValueError):
                 select_debug_apk(root, "arm64-v8a")
-            intended = out / "fenix-arm64-v8a-debug.apk"
-            intended.touch()
-            self.assertEqual(select_debug_apk(root, "arm64-v8a"), intended)
+            arm64 = out / "fenix-arm64-v8a-debug.apk"
+            armv7 = out / "fenix-armeabi-v7a-debug.apk"
+            arm64.touch()
+            armv7.touch()
+            self.assertEqual(select_debug_apk(root, "arm64-v8a"), arm64)
+            self.assertEqual(select_debug_apk(root, "armeabi-v7a"), armv7)
             with self.assertRaises(ValueError):
                 select_debug_apk(root, "x86_64")
             nested = out / "extra"
             nested.mkdir()
-            (nested / intended.name).touch()
+            (nested / arm64.name).touch()
             with self.assertRaises(ValueError):
                 select_debug_apk(root, "arm64-v8a")
 
     def test_native_split_rejects_missing_gecko_or_wrong_elf(self):
-        header = b"\x7fELF\x02\x01" + b"\x00" * 12 + (183).to_bytes(2, "little")
+        arm64_header = b"\x7fELF\x02\x01" + b"\x00" * 12 + (183).to_bytes(2, "little")
+        armv7_header = b"\x7fELF\x01\x01" + b"\x00" * 12 + (40).to_bytes(2, "little")
         with tempfile.TemporaryDirectory() as directory:
             apk = Path(directory) / "fixture.apk"
 
@@ -125,21 +128,25 @@ class BuildProvenanceTest(unittest.TestCase):
                     for name, data in libraries.items():
                         archive.writestr(f"lib/{abi}/{name}", data)
 
-            fixture("arm64-v8a", {"libxul.so": header, "libmozglue.so": header})
+            fixture("arm64-v8a", {"libxul.so": arm64_header, "libmozglue.so": arm64_header})
             self.assertEqual(verify_native_gecko(apk, "arm64-v8a"), ["arm64-v8a"])
-            for abi, libs in (
-                ("x86_64", {"libxul.so": header, "libmozglue.so": header}),
-                ("arm64-v8a", {"libmozglue.so": header}),
-                ("arm64-v8a", {"libxul.so": b"x" * 20, "libmozglue.so": header}),
-                ("arm64-v8a", {"libxul.so": header[:-2] + (62).to_bytes(2, "little"), "libmozglue.so": header}),
+            fixture("armeabi-v7a", {"libxul.so": armv7_header, "libmozglue.so": armv7_header})
+            self.assertEqual(verify_native_gecko(apk, "armeabi-v7a"), ["armeabi-v7a"])
+            for expected_abi, abi, libs in (
+                ("arm64-v8a", "x86_64", {"libxul.so": arm64_header, "libmozglue.so": arm64_header}),
+                ("arm64-v8a", "arm64-v8a", {"libmozglue.so": arm64_header}),
+                ("arm64-v8a", "arm64-v8a", {"libxul.so": b"x" * 20, "libmozglue.so": arm64_header}),
+                ("arm64-v8a", "arm64-v8a", {"libxul.so": arm64_header[:-2] + (62).to_bytes(2, "little"), "libmozglue.so": arm64_header}),
+                ("armeabi-v7a", "armeabi-v7a", {"libxul.so": arm64_header, "libmozglue.so": armv7_header}),
+                ("armeabi-v7a", "armeabi-v7a", {"libxul.so": armv7_header[:-2] + (183).to_bytes(2, "little"), "libmozglue.so": armv7_header}),
             ):
-                with self.subTest(abi=abi, libs=libs.keys()), self.assertRaises(ValueError):
+                with self.subTest(expected=expected_abi, abi=abi, libs=libs.keys()), self.assertRaises(ValueError):
                     fixture(abi, libs)
-                    verify_native_gecko(apk, "arm64-v8a")
+                    verify_native_gecko(apk, expected_abi)
 
     def test_complete_verifier_rejects_identity_sdk_and_signature_disagreement(self):
         badging = (
-            "package: name='org.mozilla.fenix.debug' versionCode='1' versionName='1.0.2652'\n"
+            "package: name='com.overengineer.arfox' versionCode='1' versionName='1.0.2652'\n"
             "minSdkVersion:'26'\ntargetSdkVersion:'37'\n"
             "application-debuggable\nnative-code: 'arm64-v8a'\n"
         )
@@ -171,7 +178,7 @@ class BuildProvenanceTest(unittest.TestCase):
             self.assertEqual(record["native_abis"], ["arm64-v8a"])
             self.assertEqual(record["signer_certificate_sha256"], [SHA])
             for changed_badging, changed_manifest, changed_signer, error in (
-                (badging.replace("org.mozilla.fenix.debug", "invalid.package"), manifest, signer, "package identity"),
+                (badging.replace("com.overengineer.arfox", "invalid.package"), manifest, signer, "package identity"),
                 (badging.replace("application-debuggable\n", ""), manifest, signer, "debuggable"),
                 (badging.replace("'arm64-v8a'", "'x86_64'"), manifest, signer, "native-code"),
                 (badging, manifest.replace("=37", "=36"), signer, "SDK levels disagree"),

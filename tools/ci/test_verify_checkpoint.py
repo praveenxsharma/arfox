@@ -24,7 +24,7 @@ def manifest():
             "path": "gradle/build/fenix-arm64-v8a-debug.apk",
             "bytes": 161000000,
             "sha256": "c" * 64,
-            "package_id": "org.mozilla.fenix.debug",
+            "package_id": "com.overengineer.arfox",
             "version_code": "1",
             "version_name": "test",
             "min_sdk": "28",

@@ -29,12 +29,25 @@ env:
   MOZILLA_CENTRAL_REV: 1d566c853d13bc359b833886e31de753c657e107
   ARFOX_STABLE_RUN: "false"
   ARFOX_APK_ARTIFACT_NAME: fenix-debug-apk
-  ARFOX_EXPECTED_ABI: arm64-v8a
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            moz_target: aarch64
+            run_tests: true
+          - abi: armeabi-v7a
+            moz_target: arm-linux-androideabi
+            run_tests: false
+    env:
+      ARFOX_EXPECTED_ABI: ${{ matrix.abi }}
+      ARFOX_MOZ_TARGET: ${{ matrix.moz_target }}
+      ARFOX_RUN_TESTS: ${{ matrix.run_tests }}
     steps:
       - name: Free disk space
         run: |
@@ -100,7 +113,7 @@ jobs:
         working-directory: mozilla-central
         run: |
           test "$MOZ_ARTIFACT_REVISION" = "$MOZILLA_CENTRAL_REV"
-          echo 'ac_add_options --target=aarch64' >> mozconfig
+          echo "ac_add_options --target=$ARFOX_MOZ_TARGET" >> mozconfig
           ./mach configure --enable-bootstrap=no-update
 
       - name: Install Gecko artifact and export generated sources
@@ -121,14 +134,14 @@ jobs:
       # This short-lived diagnostic artifact is intentionally not the canonical test-passed artifact.
       - name: Record configured Android tools before tests
         timeout-minutes: 3
-        if: env.ARFOX_STABLE_RUN != 'true'
+        if: env.ARFOX_STABLE_RUN != 'true' && matrix.run_tests
         working-directory: mozilla-central
         run: |
           ./mach environment --format=json --verbose --output "$RUNNER_TEMP/arfox-mach-environment.json"
 
       - name: Verify test-pending APK identity and provenance
         timeout-minutes: 5
-        if: env.ARFOX_STABLE_RUN != 'true'
+        if: env.ARFOX_STABLE_RUN != 'true' && matrix.run_tests
         id: pending_apk_provenance
         run: |
           python3 fork/tools/ci/build_provenance.py \
@@ -140,10 +153,10 @@ jobs:
 
       - name: Upload test-pending APK (diagnostics only)
         timeout-minutes: 5
-        if: env.ARFOX_STABLE_RUN != 'true'
+        if: env.ARFOX_STABLE_RUN != 'true' && matrix.run_tests
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 reviewed revision
         with:
-          name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}-test-pending
+          name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}-${{ matrix.abi }}-test-pending
           path: |
             ${{ steps.pending_apk_provenance.outputs.apk_path }}
             test-pending-build-provenance.json
@@ -155,7 +168,7 @@ jobs:
       # This is best-effort maintenance, never a substitute for the hard regression gate.
       - name: Stop idle Gradle daemons before tests
         timeout-minutes: 1
-        if: env.ARFOX_STABLE_RUN != 'true'
+        if: env.ARFOX_STABLE_RUN != 'true' && matrix.run_tests
         working-directory: mozilla-central
         run: |
           python3 -u "$GITHUB_WORKSPACE/fork/tools/ci/runner_resources.py" --once before-stop || true
@@ -169,6 +182,7 @@ jobs:
 
       - name: Run focused Arfox JVM regression tests
         timeout-minutes: 30
+        if: matrix.run_tests
         working-directory: mozilla-central
         env:
           MOZ_GRADLE_MAX_HEAP: 3g
@@ -240,7 +254,7 @@ jobs:
             --mach-environment "$RUNNER_TEMP/arfox-mach-environment.json" \
             --downloads "$ARFOX_DOWNLOAD_PROVENANCE" --output build-provenance.json \
             --github-output "$GITHUB_OUTPUT"
-          if [ "$ARFOX_STABLE_RUN" != "true" ]; then
+          if [ "$ARFOX_STABLE_RUN" != "true" ] && [ "${ARFOX_RUN_TESTS:-false}" = "true" ]; then
             python3 fork/tools/ci/verify_checkpoint.py \
               "$RUNNER_TEMP/arfox-test-pending-provenance.json" build-provenance.json
           fi
@@ -249,7 +263,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 reviewed revision
         with:
-          name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}
+          name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}-${{ matrix.abi }}
           path: |
             ${{ steps.apk_provenance.outputs.apk_path }}
             build-provenance.json
@@ -258,7 +272,7 @@ jobs:
 
       - name: Upload reviewed stable overlay candidate
         timeout-minutes: 5
-        if: env.ARFOX_STABLE_RUN == 'true'
+        if: env.ARFOX_STABLE_RUN == 'true' && matrix.abi == 'arm64-v8a'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 reviewed revision
         with:
           name: arfox-stable-overlay-patch

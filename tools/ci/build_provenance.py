@@ -20,8 +20,11 @@ SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 GECKO_HOST = "firefox-ci-tc.services.mozilla.com"
 TOOLTOOL_HOST = "tooltool.mozilla-releng.net"
-EXPECTED_DEBUG_PACKAGE = "org.mozilla.fenix.debug"
-EXPECTED_NATIVE_ABI = "arm64-v8a"
+EXPECTED_DEBUG_PACKAGE = "com.overengineer.arfox"
+SUPPORTED_NATIVE_ABIS = {
+    "arm64-v8a": (b"\x7fELF\x02\x01", 183, "ARM64"),
+    "armeabi-v7a": (b"\x7fELF\x01\x01", 40, "ARMv7"),
+}
 APK_OUTPUT_DIRECTORY = Path("gradle/build/mobile/android/fenix/app/outputs/apk/debug")
 
 
@@ -181,7 +184,7 @@ def apk_abis(apk):
 
 
 def select_debug_apk(object_root, expected_abi):
-    require(expected_abi == EXPECTED_NATIVE_ABI, "This build workflow is specifically ARM64")
+    require(expected_abi in SUPPORTED_NATIVE_ABIS, f"Unsupported native ABI for this build workflow: {expected_abi}")
     directory = object_root / APK_OUTPUT_DIRECTORY
     intended = directory / f"fenix-{expected_abi}-debug.apk"
     require(directory.resolve().is_relative_to(object_root.resolve()), "Unexpected APK output directory")
@@ -193,9 +196,10 @@ def select_debug_apk(object_root, expected_abi):
 
 
 def verify_native_gecko(apk, expected_abi):
-    require(expected_abi == EXPECTED_NATIVE_ABI, "Unsupported native ABI for this build")
+    require(expected_abi in SUPPORTED_NATIVE_ABIS, f"Unsupported native ABI for this build: {expected_abi}")
+    elf_prefix, expected_machine, abi_label = SUPPORTED_NATIVE_ABIS[expected_abi]
     abis = apk_abis(apk)
-    require(abis == [expected_abi], f"APK native ABIs do not match the intended ARM64 split: {abis}")
+    require(abis == [expected_abi], f"APK native ABIs do not match the intended {abi_label} split: {abis}")
     with zipfile.ZipFile(apk) as archive:
         for library in ("libmozglue.so", "libxul.so"):
             path = f"lib/{expected_abi}/{library}"
@@ -204,9 +208,9 @@ def verify_native_gecko(apk, expected_abi):
                     f"Missing or duplicate native Gecko library: {path}")
             with archive.open(matches[0]) as stream:
                 header = stream.read(20)
-            # ELF64, little endian, EM_AARCH64 (183): verify bytes, not only path names.
-            require(header[:6] == b"\x7fELF\x02\x01" and int.from_bytes(header[18:20], "little") == 183,
-                    f"Native Gecko library is not an ARM64 ELF: {path}")
+            # Verify ELF class, endianness, and e_machine bytes (not only path names).
+            require(header[:6] == elf_prefix and int.from_bytes(header[18:20], "little") == expected_machine,
+                    f"Native Gecko library is not a {abi_label} ELF: {path}")
     return abis
 
 
@@ -353,7 +357,7 @@ def main():
         require("\n" not in verified_path and "\r" not in verified_path, "Invalid verified APK path")
         with args.github_output.open("a", encoding="utf-8") as output:
             output.write(f"apk_path={verified_path}\n")
-    print("Verified one ARM64 signed debug APK, exact source and actual Mozilla artifact metadata")
+    print(f"Verified one {expected_abi} signed debug APK, exact source and actual Mozilla artifact metadata")
 
 
 if __name__ == "__main__":

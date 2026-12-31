@@ -60,20 +60,35 @@ class WorkflowTimeoutTests(unittest.TestCase):
                 self.assertEqual([str(limit)], actual)
                 self.assertTrue(0 < limit <= JOB_TIMEOUT_MINUTES)
 
+    def test_matrix_builds_arm64_and_armv7_with_arm64_tests(self):
+        self.assertIn("fail-fast: false", self.header)
+        self.assertIn("abi: arm64-v8a", self.header)
+        self.assertIn("moz_target: aarch64", self.header)
+        self.assertIn("run_tests: true", self.header)
+        self.assertIn("abi: armeabi-v7a", self.header)
+        self.assertIn("moz_target: arm-linux-androideabi", self.header)
+        self.assertIn("run_tests: false", self.header)
+        self.assertIn("ARFOX_EXPECTED_ABI: ${{ matrix.abi }}", self.header)
+        self.assertIn("ARFOX_MOZ_TARGET: ${{ matrix.moz_target }}", self.header)
+        self.assertIn("ac_add_options --target=$ARFOX_MOZ_TARGET", self.steps["Configure Android build"])
+
     def test_diagnostics_only_for_pinned_and_no_success_bypass(self):
         self.assertNotRegex(self.header, r"(?m)^    continue-on-error:")
         pending_names = list(POST_ASSEMBLY_TIMEOUTS)[:3]
         for name in pending_names:
             self.assertEqual(
-                ["env.ARFOX_STABLE_RUN != 'true'"],
+                ["env.ARFOX_STABLE_RUN != 'true' && matrix.run_tests"],
                 re.findall(r"^        if: (.+)$", self.steps[name], re.M),
             )
         self.assertEqual(
-            ["env.ARFOX_STABLE_RUN != 'true'"],
+            ["env.ARFOX_STABLE_RUN != 'true' && matrix.run_tests"],
             re.findall(r"^        if: (.+)$", self.steps["Stop idle Gradle daemons before tests"], re.M),
         )
+        self.assertEqual(
+            ["matrix.run_tests"],
+            re.findall(r"^        if: (.+)$", self.steps[FOCUSED_STEP], re.M),
+        )
         for name in (
-            FOCUSED_STEP,
             "Record configured Android tools",
             "Verify build identity and generate APK provenance",
             "Upload APK",
@@ -81,7 +96,7 @@ class WorkflowTimeoutTests(unittest.TestCase):
             with self.subTest(step=name):
                 self.assertNotRegex(self.steps[name], r"(?m)^        if:")
         self.assertEqual(
-            ["env.ARFOX_STABLE_RUN == 'true'"],
+            ["env.ARFOX_STABLE_RUN == 'true' && matrix.abi == 'arm64-v8a'"],
             re.findall(r"^        if: (.+)$", self.steps["Upload reviewed stable overlay candidate"], re.M),
         )
         for name, body in self.steps.items():
@@ -140,11 +155,11 @@ class WorkflowTimeoutTests(unittest.TestCase):
         self.assertLess(provenance, canonical)
         pending_step = self.steps["Upload test-pending APK (diagnostics only)"]
         canonical_step = self.steps["Upload APK"]
-        self.assertIn("name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}-test-pending", pending_step)
+        self.assertIn("name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}-${{ matrix.abi }}-test-pending", pending_step)
         self.assertIn("${{ steps.pending_apk_provenance.outputs.apk_path }}", pending_step)
         self.assertIn("test-pending-build-provenance.json", pending_step)
         self.assertIn("retention-days: 1", pending_step)
-        self.assertIn("name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}\n", canonical_step)
+        self.assertIn("name: ${{ env.ARFOX_APK_ARTIFACT_NAME }}-${{ matrix.abi }}\n", canonical_step)
         self.assertIn("${{ steps.apk_provenance.outputs.apk_path }}", canonical_step)
         self.assertIn("build-provenance.json", canonical_step)
         self.assertNotIn("test-pending", canonical_step)

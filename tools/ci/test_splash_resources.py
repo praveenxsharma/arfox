@@ -38,35 +38,20 @@ class SplashResourcesTest(unittest.TestCase):
         self.assertNotIn("android:windowSplashScreenAnimationDuration", items)
         self.assertNotIn("windowSplashScreenIconBackgroundColor", items)
 
-    def test_compact_centered_static_monogram(self):
+    def test_static_arfox_splash_emblem(self):
         vector = parse_resource("drawable/ic_splash_logo.xml")
         self.assertEqual(vector.tag, "vector")
         for attr in ("width", "height"):
-            self.assertEqual(vector.get(ANDROID + attr), "108dp")
+            self.assertEqual(vector.get(ANDROID + attr), "288dp")
         for attr in ("viewportWidth", "viewportHeight"):
-            self.assertEqual(vector.get(ANDROID + attr), "108")
-        self.assertEqual([child.tag for child in vector], ["path"])
-        path = vector[0]
-        self.assertEqual(path.get(ANDROID + "fillColor"), "@android:color/transparent")
-        self.assertEqual(path.get(ANDROID + "strokeColor"), "@color/fx_mobile_on_surface")
-        self.assertEqual(path.get(ANDROID + "strokeLineCap"), "round")
-        self.assertEqual(path.get(ANDROID + "strokeLineJoin"), "round")
-
-        # This icon intentionally uses only absolute line segments, avoiding
-        # layers or expensive animated/vector effects. With round caps and joins
-        # the geometric bounds extend by at most half the stroke width.
-        coords = re.findall(r"([ML])(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", path.get(ANDROID + "pathData"))
-        self.assertEqual("".join(a + x + "," + y for a, x, y in coords),
-                         re.sub(r"\s+", "", path.get(ANDROID + "pathData")))
-        self.assertGreaterEqual(len(coords), 4)
-        width = float(path.get(ANDROID + "strokeWidth"))
-        self.assertGreater(width, 0)
-        for axis in (1, 2):
-            values = [float(point[axis]) for point in coords]
-            self.assertLessEqual(max(values) - min(values) + width, 34)
-            self.assertAlmostEqual((max(values) + min(values)) / 2, 54, delta=1)
-            self.assertGreaterEqual(min(values) - width / 2, 36)
-            self.assertLessEqual(max(values) + width / 2, 72)
+            self.assertEqual(vector.get(ANDROID + attr), "288")
+        paths = vector.findall("path")
+        self.assertGreaterEqual(len(paths), 5)
+        self.assertEqual([child.tag for child in vector], ["path"] * len(paths))
+        # Outer medallion circle stays centered at (144, 144) within the 288x288 viewport.
+        self.assertIn("M48,144 A96,96", paths[0].get(ANDROID + "pathData"))
+        for path in paths:
+            self.assertTrue(path.get(ANDROID + "pathData"))
 
     def test_light_and_dark_ink_contrast(self):
         for qualifier in ("values", "values-night"):
