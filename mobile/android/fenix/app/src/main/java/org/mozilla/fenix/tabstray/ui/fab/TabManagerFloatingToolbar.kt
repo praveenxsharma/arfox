@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.FloatingActionButtonDefaults as M3FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -53,8 +54,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import mozilla.components.compose.base.button.FloatingActionButton
-import mozilla.components.compose.base.button.FloatingActionButtonDefaults
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.menu.DropdownMenu
@@ -110,18 +109,20 @@ internal fun TabManagerFloatingToolbar(
         enter = fadeIn(tween(ArdiaTokens.Motion.DOCK_MS, easing = ArdiaTokens.Motion.easeOutCubic)),
         exit = fadeOut(tween(ArdiaTokens.Motion.HOVER_OUT_MS, easing = ArdiaTokens.Motion.easeInOut)),
     ) {
-        Row(
+        Surface(
             modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()
                 .padding(horizontal = FirefoxTheme.layout.space.static200),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            shape = CircleShape,
+            color = ardiaPanelColor(),
+            border = BorderStroke(1.dp, ardiaPanelBorderColor()),
+            shadowElevation = 2.dp,
         ) {
-            val isPrivate = state.selectedPage == Page.PrivateTabs
-            Surface(
-                shape = CircleShape,
-                color = ardiaPanelColor(),
-                border = BorderStroke(1.dp, ardiaPanelBorderColor()),
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                val isPrivate = state.selectedPage == Page.PrivateTabs
                 IconButton(
                     onClick = { onTabPageClick(if (isPrivate) Page.NormalTabs else Page.PrivateTabs) },
                     contentDescription = stringResource(
@@ -130,35 +131,41 @@ internal fun TabManagerFloatingToolbar(
                     ),
                     // Enforce the clickable layout itself, not only surrounding
                     // minimumInteractiveComponentSize space around the 24dp icon.
-                    modifier = Modifier.size(48.dp).testTag("ARFOX_TRAY_PRIVATE_SWITCH"),
+                    modifier = Modifier.size(48.dp)
+                        .clip(CircleShape)
+                        .background(
+                            color = if (isPrivate) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                            shape = CircleShape,
+                        )
+                        .testTag("ARFOX_TRAY_PRIVATE_SWITCH"),
                 ) {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_private_mode_24),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
-                        tint = if (isPrivate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        tint = if (isPrivate) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
                     )
                 }
-            }
 
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                if (state.selectedPage == Page.NormalTabs || state.selectedPage == Page.PrivateTabs) {
-                    TabDeckSearchButton(
-                        enabled = state.searchIconEnabled,
-                        onClick = { onAction(TabsTrayAction.TabSearchClicked) },
-                    )
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    if (state.selectedPage == Page.NormalTabs || state.selectedPage == Page.PrivateTabs) {
+                        TabDeckSearchButton(
+                            enabled = state.searchIconEnabled,
+                            onClick = { onAction(TabsTrayAction.TabSearchClicked) },
+                        )
+                    }
                 }
-            }
 
-            FloatingToolbarFAB(
-                state = state,
-                onOpenNewNormalTabClicked = onOpenNewNormalTabClicked,
-                onOpenNewPrivateTabClicked = onOpenNewPrivateTabClicked,
-                onSyncedTabsFabClicked = onSyncedTabsFabClicked,
-                onTabGroupsFabClicked = {
-                    onAction(TabGroupAction.NewTabGroupFabClicked)
-                },
-            )
+                FloatingToolbarFAB(
+                    state = state,
+                    onOpenNewNormalTabClicked = onOpenNewNormalTabClicked,
+                    onOpenNewPrivateTabClicked = onOpenNewPrivateTabClicked,
+                    onSyncedTabsFabClicked = onSyncedTabsFabClicked,
+                    onTabGroupsFabClicked = {
+                        onAction(TabGroupAction.NewTabGroupFabClicked)
+                    },
+                )
+            }
         }
     }
 }
@@ -176,9 +183,8 @@ private fun TabDeckSearchButton(enabled: Boolean, onClick: () -> Unit) {
             .testTag(TabsTrayTestTag.TAB_SEARCH_ICON)
             .semantics { contentDescription = description },
         shape = CircleShape,
-        color = ardiaPanelColor(),
+        color = Color.Transparent,
         contentColor = contentColor,
-        border = BorderStroke(1.dp, ardiaPanelBorderColor()),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -296,8 +302,6 @@ internal fun FloatingToolbarFAB(
 
     @DrawableRes val icon: Int
     val contentDescription: String
-    var colors = FloatingActionButtonDefaults.colorsPrimary()
-    val elevation = M3FloatingActionButtonDefaults.elevation()
     val onClick: () -> Unit
     var iconModifier: Modifier = Modifier
 
@@ -328,51 +332,48 @@ internal fun FloatingToolbarFAB(
                     onSyncedTabsFabClicked()
                 }
             }
-            if (isSyncDisabled) {
-                colors = FloatingActionButtonDefaults.colorsDisabled()
-            }
             iconModifier = Modifier.animateRotation(animate = state.sync.isSyncing)
         }
     }
 
     if (state.selectedPage == Page.SyncedTabs && isSyncDisabled) {
-        // The native FAB has no enabled parameter. Preserve its disabled paint, size and
-        // description without exposing a clickable control that can never perform an action.
         val description = contentDescription
         Surface(
-            modifier = Modifier.size(56.dp).testTag(TabsTrayTestTag.FAB).semantics {
+            modifier = Modifier.size(48.dp).testTag(TabsTrayTestTag.FAB).semantics {
                 this.contentDescription = description
                 role = Role.Button
                 disabled()
             },
-            shape = M3FloatingActionButtonDefaults.shape,
-            color = colors.containerColor,
-            contentColor = colors.contentColor,
+            shape = CircleShape,
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(id = icon),
                     contentDescription = null,
-                    modifier = iconModifier,
+                    modifier = iconModifier.size(24.dp),
                 )
             }
         }
         return
     }
 
-    FloatingActionButton(
-        modifier = Modifier.testTag(TabsTrayTestTag.FAB),
-        icon = {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(48.dp).testTag(TabsTrayTestTag.FAB),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
                 painter = painterResource(id = icon),
                 contentDescription = contentDescription,
-                modifier = iconModifier,
+                modifier = iconModifier.size(24.dp),
             )
-        },
-        colors = colors,
-        elevation = elevation,
-        onClick = onClick,
-    )
+        }
+    }
 }
 
 /**

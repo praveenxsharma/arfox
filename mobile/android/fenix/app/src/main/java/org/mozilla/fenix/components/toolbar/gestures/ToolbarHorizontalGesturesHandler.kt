@@ -12,11 +12,11 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.animation.PathInterpolator
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.contains
 import androidx.core.graphics.toPoint
 import androidx.core.view.isVisible
-import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -76,8 +76,13 @@ class ToolbarHorizontalGesturesHandler(
     private val minimumFlingVelocity = ViewConfiguration.get(activity).scaledMinimumFlingVelocity
 
     private var gestureDirection = GestureDirection.LEFT_TO_RIGHT
+    private var activeAnimator: ValueAnimator? = null
 
     override fun onSwipeStarted(start: PointF, next: PointF): Boolean {
+        activeAnimator?.cancel()
+        activeAnimator = null
+        tabPreview.animate().cancel()
+        contentLayout.animate().cancel()
         val dx = next.x - start.x
         val dy = next.y - start.y
         gestureDirection =
@@ -253,9 +258,10 @@ class ToolbarHorizontalGesturesHandler(
     }
 
     private fun getAnimator(finalContextX: Float, duration: Long): ValueAnimator {
+        activeAnimator?.cancel()
         return ValueAnimator.ofFloat(contentLayout.translationX, finalContextX).apply {
             this.duration = duration
-            this.interpolator = LinearOutSlowInInterpolator()
+            this.interpolator = EMPHASIZED_DECEL
             addUpdateListener { animator ->
                 val value = animator.animatedValue as Float
                 contentLayout.translationX = value
@@ -265,7 +271,7 @@ class ToolbarHorizontalGesturesHandler(
                         GestureDirection.LEFT_TO_RIGHT -> value - windowWidth - previewOffset
                     }
             }
-        }
+        }.also { activeAnimator = it }
     }
 
     private fun animateToNextTab(tab: TabSessionState) {
@@ -283,20 +289,23 @@ class ToolbarHorizontalGesturesHandler(
                     selectTabUseCase(tab.id)
                     onTabSwitched.invoke(tab)
 
-                    // Fade out the tab preview to prevent flickering
-                    val shortAnimationDuration = activity.resources.getInteger(android.R.integer.config_shortAnimTime)
-                    tabPreview
-                        .animate()
-                        .alpha(0f)
-                        .setDuration(shortAnimationDuration.toLong())
-                        .setListener(
-                            object : AnimatorListenerAdapter() {
-                                override fun onAnimationEnd(animation: Animator) {
-                                    tabPreview.isVisible = false
-                                    Events.toolbarTabSwipe.record(NoExtras())
+                    // Wait one frame for the real tab surface to paint before dissolving the preview.
+                    tabPreview.postOnAnimation {
+                        tabPreview
+                            .animate()
+                            .alpha(0f)
+                            .setInterpolator(EMPHASIZED_ACCEL)
+                            .setDuration(PREVIEW_FADE_OUT_MS)
+                            .setListener(
+                                object : AnimatorListenerAdapter() {
+                                    override fun onAnimationEnd(animation: Animator) {
+                                        tabPreview.isVisible = false
+                                        tabPreview.alpha = 1f
+                                        Events.toolbarTabSwipe.record(NoExtras())
+                                    }
                                 }
-                            }
-                        )
+                            )
+                    }
                 }
             }
             .start()
@@ -363,5 +372,10 @@ class ToolbarHorizontalGesturesHandler(
 
         /** Animation duration gesture is canceled due to a swipe in the opposite direction */
         private const val CANCELED_FLING_ANIMATION_DURATION = 150L
+
+        private const val PREVIEW_FADE_OUT_MS = 120L
+
+        private val EMPHASIZED_DECEL = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+        private val EMPHASIZED_ACCEL = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
     }
 }

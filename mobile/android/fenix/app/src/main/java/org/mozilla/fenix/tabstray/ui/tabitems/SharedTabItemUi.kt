@@ -414,7 +414,10 @@ fun tabItemConditionalBorder(selectionState: TabsTrayItemSelectionState): Border
 @Composable
 @ReadOnlyComposable
 fun tabItemBorderFocused(): BorderStroke {
-    return BorderStroke(width = FirefoxTheme.layout.border.heaviest, brush = FirefoxTheme.gradients.tabOutline.brush)
+    return BorderStroke(
+        width = 1.5.dp,
+        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
+    )
 }
 
 /**

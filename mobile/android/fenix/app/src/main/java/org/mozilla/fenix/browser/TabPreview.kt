@@ -7,13 +7,11 @@ package org.mozilla.fenix.browser
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,11 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.dp
 import kotlin.math.min
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -35,7 +31,6 @@ import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.browser.toolbar.R as toolbarR
-import mozilla.components.compose.base.theme.ArdiaTokens
 import mozilla.components.compose.base.theme.ardiaPanelColor
 import mozilla.components.compose.browser.toolbar.BrowserToolbar
 import mozilla.components.compose.browser.toolbar.NavigationBar
@@ -66,6 +61,8 @@ import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
 import org.mozilla.fenix.components.menu.customizedSectionsInfoIfEnabled
 import org.mozilla.fenix.components.menu.isMenuHighlightCustomizationRead
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
+import org.mozilla.fenix.components.toolbar.arfoxBrowserBottomDock
+import org.mozilla.fenix.components.toolbar.arfoxBrowsingTrayStyle
 import org.mozilla.fenix.components.toolbar.gestures.ToolbarHorizontalGesturesHandler
 import org.mozilla.fenix.compose.ThumbnailImage
 import org.mozilla.fenix.ext.components
@@ -349,8 +346,6 @@ constructor(
                     modifier =
                         Modifier.fillMaxWidth()
                             .weight(1f)
-                            .padding(horizontal = 16.dp, vertical = 16.dp)
-                            .clip(RoundedCornerShape(ArdiaTokens.Corners.panel))
                             .background(ardiaPanelColor())
                 ) {
                     key(state) {
@@ -366,6 +361,7 @@ constructor(
             }
 
             BottomToolbar(
+                state = state,
                 showBrowserToolbar = !isToolbarAtTop,
                 shouldUseBottomToolbar = state.shouldUseBottomToolbar,
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -384,18 +380,31 @@ constructor(
 
     @Composable
     private fun BottomToolbar(
+        state: PreviewState,
         showBrowserToolbar: Boolean,
         shouldUseBottomToolbar: Boolean,
         modifier: Modifier = Modifier,
     ) {
         val navigationActions by browserToolbarStore.observeAsComposableState { it.displayState.navigationActions }
+        val settings = context.components.settings
 
         Column(modifier = modifier) {
             if (showBrowserToolbar) {
-                BrowserToolbar(store = browserToolbarStore)
-            }
-
-            if (navigationActions.isNotEmpty()) {
+                // Mirror the live floating 3-part ARFOX dock during horizontal tab swipes so the UI never swaps.
+                BrowserToolbar(
+                    store = browserToolbarStore,
+                    showDivider = false,
+                    bottomDock = arfoxBrowserBottomDock,
+                    bottomDockExpanded = false,
+                    browsingTray = arfoxBrowsingTrayStyle(
+                        isCustomTab = false,
+                        hasBottomStrip = false,
+                        knownNormalTab = !state.tab.content.private,
+                        isDynamicToolbarEnabled = settings.isDynamicToolbarEnabled,
+                        shouldUseFixedTopToolbar = settings.shouldUseFixedTopToolbar,
+                    ),
+                )
+            } else if (navigationActions.isNotEmpty()) {
                 val toolbarGravity = if (shouldUseBottomToolbar) ToolbarGravity.Bottom else ToolbarGravity.Top
                 NavigationBar(
                     actions = navigationActions,
@@ -528,6 +537,14 @@ constructor(
 
     private suspend fun buildComposableToolbarBrowserEndActions(tab: TabSessionState?): List<Action> {
         val settings = context.components.settings
+        if (settings.shouldUseBottomToolbar) {
+            // Always supply the 3 dock slots so TabPreview matches ARFOX's live floating dock pixel-for-pixel.
+            return listOf(
+                buildAction(ToolbarAction.TabCounter, tab),
+                buildAction(ToolbarAction.NewTab, tab),
+                buildAction(ToolbarAction.Menu, tab),
+            )
+        }
         val isWideWindow = context.isWideWindow()
         val isTallWindow = context.isTallWindow()
         val shouldUseExpandedToolbar = settings.shouldUseExpandedToolbar

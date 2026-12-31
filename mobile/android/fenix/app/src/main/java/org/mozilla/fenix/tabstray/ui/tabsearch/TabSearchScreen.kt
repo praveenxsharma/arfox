@@ -4,37 +4,45 @@
 
 package org.mozilla.fenix.tabstray.ui.tabsearch
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -43,14 +51,15 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.IconButton
+import mozilla.components.compose.base.theme.ardiaPanelBorderColor
 import mozilla.components.compose.base.theme.ardiaPanelColor
-import mozilla.components.compose.base.searchbar.TopSearchBar
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.toShortUrl
@@ -72,18 +81,21 @@ private val SearchResultsCornerRadius = 12.dp
 private val SearchResultsPadding = 16.dp
 
 /**
- * The top-level Composable for the Tab Search feature within the Tab Manager.
+ * Bottom-anchored in-place Tab Search within the Tab Manager. Shows the active mode's open tabs
+ * immediately when the query is blank and live-filters as the user types.
  *
  * @param state The current snapshot of [TabSearchState].
  * @param onAction Invoked to pass upwards a [TabsTrayAction] in response to a UI event.
+ * @param allTabs Open tabs for the current mode displayed while the query is blank.
+ * @param onAllTabClicked Optional callback when selecting an unfiltered tab while query is blank.
  */
 @Composable
 fun TabSearchScreen(
     state: TabSearchState,
     onAction: (TabsTrayAction) -> Unit,
+    allTabs: List<TabsTrayItem.Tab> = emptyList(),
+    onAllTabClicked: ((TabsTrayItem.Tab) -> Unit)? = null,
 ) {
-    val searchBarState = rememberSearchBarState()
-    var expanded by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -91,43 +103,91 @@ fun TabSearchScreen(
         focusRequester.requestFocus()
     }
 
+    val displayedTabs = if (state.query.isBlank()) allTabs else state.searchResults
+
     Scaffold(
-        topBar = {
-            TopSearchBar(
-                state = searchBarState,
-                modifier = Modifier.focusRequester(focusRequester).padding(horizontal = 8.dp),
-                query = state.query,
-                onQueryChange = { onAction(TabSearchAction.SearchQueryChanged(it)) },
-                onSearch = { submitted ->
-                    onAction(TabSearchAction.SearchQueryChanged(submitted))
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                },
-                expanded = expanded,
-                onExpandedChange = { expanded = it },
-                placeholder = {
-                    Text(stringResource(id = R.string.tab_manager_search_bar_placeholder))
-                },
-                leadingIcon = {
-                    IconButton(
-                        onClick = {
-                            expanded = false
-                            focusManager.clearFocus(force = true)
-                            keyboardController?.hide()
-                            onAction(TabsTrayAction.NavigateBackInvoked)
-                        },
-                        contentDescription =
-                            stringResource(id = R.string.tab_manager_search_bar_back_content_description),
-                        modifier = Modifier.testTag(TAB_SEARCH_BACK_BUTTON),
+        containerColor = MaterialTheme.colorScheme.surface,
+        bottomBar = {
+            // ArfoxTabManagerSafeFrame consumes safeDrawing (including IME insets), so this
+            // capsule stays docked directly above the keyboard without extra imePadding().
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+                    shape = CircleShape,
+                    color = ardiaPanelColor(),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = BorderStroke(1.dp, ardiaPanelBorderColor()),
+                    shadowElevation = 2.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            painter = painterResource(id = iconsR.drawable.mozac_ic_back_24),
-                            contentDescription = null,
+                        IconButton(
+                            onClick = {
+                                focusManager.clearFocus(force = true)
+                                keyboardController?.hide()
+                                onAction(TabsTrayAction.NavigateBackInvoked)
+                            },
+                            contentDescription =
+                                stringResource(id = R.string.tab_manager_search_bar_back_content_description),
+                            modifier = Modifier.size(48.dp).testTag(TAB_SEARCH_BACK_BUTTON),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = iconsR.drawable.mozac_ic_back_24),
+                                contentDescription = null,
+                            )
+                        }
+
+                        TextField(
+                            value = state.query,
+                            onValueChange = { onAction(TabSearchAction.SearchQueryChanged(it)) },
+                            modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.tab_manager_search_bar_placeholder),
+                                    style = FirefoxTheme.typography.body1,
+                                )
+                            },
+                            textStyle = FirefoxTheme.typography.body1,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    onAction(TabSearchAction.SearchQueryChanged(state.query))
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                },
+                            ),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                errorIndicatorColor = Color.Transparent,
+                            ),
+                            trailingIcon = {
+                                if (state.query.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { onAction(TabSearchAction.SearchQueryChanged("")) },
+                                        contentDescription =
+                                            stringResource(R.string.saved_logins_clear_search_text_button_content_description),
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(iconsR.drawable.mozac_ic_cross_circle_fill_24),
+                                            contentDescription = null,
+                                        )
+                                    }
+                                }
+                            },
                         )
                     }
-                },
-            )
-        }
+                }
+            }
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier.padding(innerPadding).fillMaxWidth(),
@@ -137,10 +197,16 @@ fun TabSearchScreen(
                 EmptyTabSearchResults(modifier = Modifier.fillMaxSize())
             } else {
                 TabSearchResults(
-                    searchResults = state.searchResults,
+                    searchResults = displayedTabs,
                     query = state.query,
                     modifier = Modifier.padding(horizontal = SearchResultsPadding),
-                    onSearchResultClicked = { onAction(TabSearchAction.SearchResultClicked(it)) },
+                    onSearchResultClicked = { item ->
+                        if (state.query.isBlank() && item is TabsTrayItem.Tab && onAllTabClicked != null) {
+                            onAllTabClicked(item)
+                        } else {
+                            onAction(TabSearchAction.SearchResultClicked(item))
+                        }
+                    },
                 )
             }
         }

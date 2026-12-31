@@ -6,61 +6,36 @@ package org.mozilla.fenix.tabstray.ui.animation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.scene.Scene
 import androidx.navigationevent.NavigationEvent
 import mozilla.components.compose.base.theme.ArdiaTokens
 import org.mozilla.fenix.tabstray.navigation.TabManagerNavDestination
 
-/** Ardia ease-in-out transition for rare full-screen navigation. */
-private val ArdiaNavigationSpec: FiniteAnimationSpec<IntOffset> =
-    tween(
-        durationMillis = ArdiaTokens.Motion.PROFILE_SETTLE_MS,
-        easing = ArdiaTokens.Motion.easeInOut,
-)
-
-private val EnteringTransitionDirection = AnimatedContentTransitionScope.SlideDirection.Start
-
-private val LeavingTransitionDirection = AnimatedContentTransitionScope.SlideDirection.End
+private const val IN_PLACE_FADE_IN_MS = 150
+private const val IN_PLACE_FADE_OUT_MS = 120
 
 private typealias TabManagerScene = Scene<TabManagerNavDestination>
 
 /**
- * Animation spec for transitioning from the Tab Manager's root screen to other tab screens, such as Tab Search.
- *
- * This performs a right-to-left transition when navigating to a new screen.
+ * In-place fade transition so opening tab search feels like filtering the current tray
+ * instead of pushing a separate top-bar page.
  */
 internal fun defaultTransitionSpec(): AnimatedContentTransitionScope<TabManagerScene>.() -> ContentTransform = {
-    slideIntoContainer(
-        towards = EnteringTransitionDirection,
-        animationSpec = ArdiaNavigationSpec,
-    ) togetherWith
-        slideOutOfContainer(
-            towards = EnteringTransitionDirection,
-            animationSpec = ArdiaNavigationSpec,
-        )
+    fadeIn(tween(IN_PLACE_FADE_IN_MS, easing = ArdiaTokens.Motion.easeOutCubic)) togetherWith
+        fadeOut(tween(IN_PLACE_FADE_OUT_MS, easing = ArdiaTokens.Motion.easeInOut))
 }
 
 /**
- * Animation spec for transitioning from a screen, such as Tab Search, back to the Tab Manager's root screen via the
- * back button.
- *
- * This performs a left-to-right transition when leaving a screen.
+ * In-place fade transition when returning from tab search to the tab manager.
  */
 internal fun popTransitionSpec(): AnimatedContentTransitionScope<TabManagerScene>.() -> ContentTransform = {
-    slideIntoContainer(
-        towards = LeavingTransitionDirection,
-        animationSpec = ArdiaNavigationSpec,
-    ) togetherWith
-        slideOutOfContainer(
-            towards = LeavingTransitionDirection,
-            animationSpec = ArdiaNavigationSpec,
-        )
+    fadeIn(tween(IN_PLACE_FADE_IN_MS, easing = ArdiaTokens.Motion.easeOutCubic)) togetherWith
+        fadeOut(tween(IN_PLACE_FADE_OUT_MS, easing = ArdiaTokens.Motion.easeInOut))
 }
 
 /**

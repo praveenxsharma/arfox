@@ -68,7 +68,7 @@ import org.mozilla.fenix.tabstray.telemetry.OnTabClose
 import org.mozilla.fenix.tabstray.telemetry.TabCloseType
 import org.mozilla.fenix.theme.FirefoxTheme
 
-private val TabHeaderFaviconSize = 18.dp
+private val TabHeaderFaviconSize = 16.dp
 
 /**
  * Tab grid item used to display a tab that supports clicks, long clicks, multiple selection, and media controls.
@@ -256,8 +256,6 @@ private fun Header(
             style = FirefoxTheme.typography.body2,
         )
 
-        Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static50))
-
         UtilityIcon(
             tab = tab,
             selectionState = selectionState,
@@ -277,10 +275,11 @@ private fun TabIcon(tab: TabsTrayItem.Tab) {
             modifier = Modifier.size(TabHeaderFaviconSize),
         )
     } else if (tab.url == ABOUT_HOME_URL) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_firefox),
+        Icon(
+            painter = painterResource(id = iconsR.drawable.mozac_ic_home_24),
             contentDescription = null,
             modifier = Modifier.size(TabHeaderFaviconSize),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
         Favicon(

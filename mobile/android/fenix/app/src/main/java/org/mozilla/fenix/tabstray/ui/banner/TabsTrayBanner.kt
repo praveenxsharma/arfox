@@ -278,9 +278,9 @@ private fun TabPageBanner(
         )
 
     Surface(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = ardiaPanelColor(),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
     ) {
         PrimaryTabRow(
             selectedTabIndex = selectedTabIndex,

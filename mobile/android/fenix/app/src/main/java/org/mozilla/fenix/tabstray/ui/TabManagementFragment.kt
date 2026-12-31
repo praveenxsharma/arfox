@@ -121,6 +121,7 @@ import org.mozilla.fenix.tabstray.redux.middleware.TabStorageMiddleware
 import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.tabstray.redux.state.TabGroupFormState
 import org.mozilla.fenix.tabstray.redux.state.TabsTrayState
+import org.mozilla.fenix.tabstray.redux.state.searchableLocalTabs
 import org.mozilla.fenix.tabstray.redux.store.TabsTrayStore
 import org.mozilla.fenix.tabstray.syncedtabs.SyncedTabsIntegration
 import org.mozilla.fenix.tabstray.ui.animation.defaultPredictivePopTransitionSpec
@@ -389,13 +390,28 @@ class TabManagementFragment : Fragment() {
                 )
             }
             entry<TabManagerNavDestination.TabSearch> {
+                val localTabs = remember(
+                    state.normalTabsState.items,
+                    state.inactiveTabs.tabs,
+                    state.privateBrowsing.tabs,
+                    state.selectedPage,
+                    state.privateBrowsing.isLocked,
+                    state.mode,
+                ) {
+                    val (matchingHomepage, matchingNonHomepage) = state.searchableLocalTabs()
+                        .sortedByDescending { it.lastAccess }
+                        .partition { it.isHomepageItem }
+                    matchingHomepage.take(1) + matchingNonHomepage
+                }
                 // Search is a sibling of the deck and must keep results above the IME, too.
-                // The consuming frame leaves the search bar's native inset handling intact.
+                // The consuming frame keeps the bottom search capsule directly above the keyboard.
                 ArfoxTabManagerSafeFrame {
                     ArfoxPrivateTabSearchIme(privateMode = state.selectedPage == Page.PrivateTabs) {
                         TabSearchScreen(
                             state = state.tabSearchState,
                             onAction = tabsTrayStore::dispatch,
+                            allTabs = localTabs,
+                            onAllTabClicked = handleTabClick,
                         )
                     }
                 }
