@@ -8,8 +8,9 @@ import android.os.Parcelable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
@@ -18,7 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.parcelize.Parcelize
@@ -65,15 +68,17 @@ internal fun Suggestions(
                 }
             }
 
-            items(
-                items = suggestions.take(group.limit),
-                key = { suggestion -> ItemKey.Suggestion(group.id, suggestion.provider.id, suggestion.id) },
-            ) { suggestion ->
+            val visibleSuggestions = suggestions.take(group.limit)
+            itemsIndexed(
+                items = visibleSuggestions,
+                key = { _, suggestion -> ItemKey.Suggestion(group.id, suggestion.provider.id, suggestion.id) },
+            ) { index, suggestion ->
                 SuggestionItem(
                     suggestion = suggestion,
                     group = group,
                     colors = colors,
                     orientation = orientation,
+                    shape = suggestionCardShape(index, visibleSuggestions.size),
                     onSuggestionClicked = onSuggestionClicked,
                     onAutoComplete = onAutoComplete,
                     onRemoveClicked = onRemoveClicked,
@@ -120,12 +125,25 @@ private fun ScrollHandler(
     }
 }
 
+private val SuggestionSingleShape = RoundedCornerShape(20.dp)
+private val SuggestionTopShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+private val SuggestionBottomShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+private val SuggestionMiddleShape = RoundedCornerShape(4.dp)
+
+private fun suggestionCardShape(index: Int, total: Int): Shape = when {
+    total <= 1 -> SuggestionSingleShape
+    index == 0 -> SuggestionTopShape
+    index == total - 1 -> SuggestionBottomShape
+    else -> SuggestionMiddleShape
+}
+
 @Composable
 private fun SuggestionItem(
     suggestion: AwesomeBar.SuggestionItem,
     group: AwesomeBar.SuggestionProviderGroup,
     colors: AwesomeBarColors,
     orientation: AwesomeBarOrientation,
+    shape: Shape,
     onSuggestionClicked: (AwesomeBar.SuggestionProviderGroup, AwesomeBar.SuggestionItem) -> Unit,
     onAutoComplete: (AwesomeBar.SuggestionProviderGroup, AwesomeBar.Suggestion) -> Unit,
     onRemoveClicked: (AwesomeBar.SuggestionProviderGroup, AwesomeBar.Suggestion) -> Unit,
@@ -136,6 +154,7 @@ private fun SuggestionItem(
                 suggestion,
                 colors,
                 orientation,
+                shape = shape,
                 onSuggestionClicked = { onSuggestionClicked(group, suggestion) },
                 onAutoComplete = { onAutoComplete(group, suggestion) },
                 onRemoveClicked = { onRemoveClicked(group, suggestion) },

@@ -64,6 +64,7 @@ import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.modifier.rightClickable
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.theme.ArdiaTokens
+import mozilla.components.compose.base.theme.ardiaPanelBorderColor
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.feature.top.sites.TopSite
@@ -371,7 +372,7 @@ fun TopSiteItem(
 
             TopSiteItemText(
                 title = topSite.title ?: topSite.url,
-                maxTitleLines = topSite.getMaxLinesForTitle(),
+                maxTitleLines = 2,
                 isSponsored = topSite is TopSite.Provided,
                 topSiteColors = topSiteColors,
                 itemWidth = itemLayout.itemWidth,
@@ -464,7 +465,7 @@ internal fun TopSiteItemText(
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
             maxLines = maxTitleLines,
-            style = FirefoxTheme.typography.caption.copy(fontWeight = FontWeight.W700),
+            style = FirefoxTheme.typography.caption.copy(fontWeight = FontWeight.W500),
         )
     }
 
@@ -502,9 +503,9 @@ private fun TopSiteFaviconCard(
                     testTag = TOP_SITE_CARD_FAVICON
                 }
                 .size(faviconCardSize),
-        shape = RoundedCornerShape(ArdiaTokens.Corners.tile),
+        shape = RoundedCornerShape(ArdiaTokens.Corners.field),
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, ardiaPanelBorderColor()),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Box(

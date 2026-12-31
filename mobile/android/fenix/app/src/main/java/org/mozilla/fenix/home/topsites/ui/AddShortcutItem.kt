@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.home.topsites.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import mozilla.components.compose.base.theme.ArdiaTokens
+import mozilla.components.compose.base.theme.ardiaPanelBorderColor
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.home.topsites.TopSiteColors
@@ -71,9 +74,10 @@ internal fun AddShortcutItem(
 
             Card(
                 modifier = Modifier.size(itemLayout.faviconCardSize),
-                shape = CircleShape,
+                shape = RoundedCornerShape(ArdiaTokens.Corners.field),
+                border = BorderStroke(1.dp, ardiaPanelBorderColor()),
                 colors = CardDefaults.cardColors(containerColor = topSiteColors.faviconCardBackgroundColor),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -102,9 +106,9 @@ internal fun AddShortcutItem(
                     text = stringResource(R.string.homepage_shortcuts_add_shortcut),
                     color = topSiteColors.titleTextColor,
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
+                    maxLines = 2,
                     textAlign = TextAlign.Center,
-                    style = FirefoxTheme.typography.caption.copy(fontWeight = FontWeight.W700),
+                    style = FirefoxTheme.typography.caption.copy(fontWeight = FontWeight.W500),
                 )
             }
         }

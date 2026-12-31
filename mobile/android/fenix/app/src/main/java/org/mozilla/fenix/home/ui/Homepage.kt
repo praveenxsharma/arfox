@@ -60,7 +60,6 @@ import mozilla.components.compose.base.modifier.verticalFadingEdges
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.support.ktx.android.net.hostWithoutCommonPrefixes
-import mozilla.components.ui.icons.R as iconsR
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.History
 import org.mozilla.fenix.GleanMetrics.HomeBookmarks
@@ -215,7 +214,7 @@ internal fun Homepage(
                     when (this) {
                         is HomepageState.Private -> {
                             Image(
-                                painter = painterResource(id = iconsR.drawable.mozac_ic_private_mode_circle_fill_72),
+                                painter = painterResource(id = R.drawable.ic_arfox_private_mark),
                                 contentDescription = null,
                                 modifier =
                                     Modifier.thenConditional(
@@ -223,7 +222,7 @@ internal fun Homepage(
                                         ) {
                                             middleSearchState.isShown
                                         }
-                                        .size(40.dp),
+                                        .size(56.dp),
                             )
 
                             if (middleSearchState.isShown) {

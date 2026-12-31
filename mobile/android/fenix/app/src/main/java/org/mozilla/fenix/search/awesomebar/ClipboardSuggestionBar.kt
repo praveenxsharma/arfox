@@ -4,15 +4,17 @@
 
 package org.mozilla.fenix.search.awesomebar
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,8 +28,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import mozilla.components.compose.base.theme.ArdiaTokens
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
+import mozilla.components.compose.base.theme.ardiaPanelBorderColor
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -52,33 +56,37 @@ fun ClipboardSuggestionBar(
         color = backgroundColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Box(modifier = modifier) {
-            Row(
-                modifier = Modifier.clickable(onClick = onClick).padding(8.dp).height(32.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Box(modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Surface(
+                shape = RoundedCornerShape(ArdiaTokens.Corners.card),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, ardiaPanelBorderColor()),
             ) {
-                Icon(
-                    painter = painterResource(id = iconsR.drawable.mozac_ic_link_24),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onClick)
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(id = iconsR.drawable.mozac_ic_link_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                Text(
-                    text = stringResource(R.string.awesomebar_clipboard_title),
-                    style = FirefoxTheme.typography.body2,
-                    modifier = Modifier.weight(1f),
-                )
+                    Text(
+                        text = stringResource(R.string.awesomebar_clipboard_title),
+                        style = FirefoxTheme.typography.body2,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
-
-            HorizontalDivider(
-                modifier =
-                    when (shouldUseBottomToolbar) {
-                        true -> Modifier.align(Alignment.TopCenter)
-                        false -> Modifier.align(Alignment.BottomCenter)
-                    }
-            )
         }
     }
 }

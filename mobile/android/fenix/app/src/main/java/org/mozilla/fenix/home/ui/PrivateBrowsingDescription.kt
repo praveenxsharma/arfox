@@ -8,8 +8,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -41,15 +42,16 @@ import org.mozilla.fenix.theme.FirefoxTheme
 @Composable
 fun PrivateBrowsingDescription(onLearnMoreClick: () -> Unit) {
     Surface(
+        modifier = Modifier
+            .padding(horizontal = horizontalMargin)
+            .widthIn(max = FirefoxTheme.layout.size.containerMaxWidth)
+            .fillMaxWidth(),
         shape = RoundedCornerShape(ArdiaTokens.Corners.card),
         color = ardiaPanelColor(),
         border = BorderStroke(1.dp, ardiaPanelBorderColor()),
     ) {
         Column(
-            modifier =
-                Modifier.padding(horizontal = horizontalMargin)
-                    .width(FirefoxTheme.layout.size.containerMaxWidth)
-                    .padding(horizontal = FirefoxTheme.layout.space.static200),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
         ) {
             Text(
@@ -68,7 +70,7 @@ fun PrivateBrowsingDescription(onLearnMoreClick: () -> Unit) {
 
             Box(
                 modifier =
-                    Modifier.semantics {
+                    Modifier.padding(top = 4.dp).semantics {
                         testTagsAsResourceId = true
                         testTag = HOMEPAGE_PRIVATE_BROWSING_LEARN_MORE_LINK
                     }

@@ -37,8 +37,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.progressbar.AnimatedProgressBar
+import mozilla.components.compose.base.theme.ArfoxMotion
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
@@ -302,11 +304,17 @@ private fun BottomDock(
                 )
             }
             state.progressBarConfig?.let { progress ->
+                val accent = MaterialTheme.colorScheme.primary
                 AnimatedProgressBar(
                     progress = progress.progress,
-                    color = progress.color,
+                    color = progress.color ?: listOf(accent.copy(alpha = 0.55f), accent),
                     trackColor = Color.Transparent,
-                    modifier = Modifier.align(Alignment.TopCenter).semantics { testTag = ADDRESSBAR_PROGRESSBAR },
+                    strokeWidth = 2.dp,
+                    glowRadius = null,
+                    strokeCap = StrokeCap.Round,
+                    progressAnimSpec = ArfoxMotion.progressIntSpring,
+                    modifier = Modifier.align(Alignment.TopCenter).height(2.dp)
+                        .semantics { testTag = ADDRESSBAR_PROGRESSBAR },
                 )
             }
         }

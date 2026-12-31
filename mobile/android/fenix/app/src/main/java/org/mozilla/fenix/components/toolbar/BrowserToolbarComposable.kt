@@ -216,7 +216,7 @@ class BrowserToolbarComposable(
                                             cfr = toolbarCFR,
                                             useMinimalBottomToolbarWhenEnteringText =
                                                 settings.shouldUseMinimalBottomToolbarWhenEnteringText,
-                                            showDivider = !hasBottomStrip,
+                                            showDivider = false,
                                             bottomDock = if (customTabSession == null) arfoxBrowserBottomDock else null,
                                             dockNavigationFallback = if (customTabSession == null) navigationBarContent else null,
                                             bottomDockExpanded = settings.isBottomExpandedToolbar(LocalConfiguration.current),
@@ -251,6 +251,17 @@ class BrowserToolbarComposable(
     init {
         container.addView(layout)
         setToolbarBehavior(settings.toolbarPosition)
+        if (customTabSession == null && settings.shouldUseBottomToolbar &&
+            settings.isDynamicToolbarEnabled && !settings.shouldUseFixedTopToolbar
+        ) {
+            attachArfoxScrolledUrlPill(
+                container = container,
+                toolbarLayout = layout,
+                toolbarStore = toolbarStore,
+                browserStore = browserStore,
+                onExpand = ::expand,
+            )
+        }
     }
 
     @VisibleForTesting

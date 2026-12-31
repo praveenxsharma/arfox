@@ -991,11 +991,11 @@ class BrowserToolbarMiddleware(
     private fun openNewTab(browsingMode: BrowsingMode) {
         if (settings.enableHomepageAsNewTab) {
             useCases.fenixBrowserUseCases.addNewHomepageTab(private = browsingMode.isPrivate)
+            // Focus the search bar and open the keyboard right away so the new tab transition is unmistakable.
+            appStore.dispatch(SearchStarted())
         } else {
-            val focusOnAddressBar = !settings.enableHomepageSearchBar && !settings.enableHomepageTrendingRecentSearch
-
             browsingModeManager.mode = browsingMode
-            navController.navigate(BrowserFragmentDirections.actionGlobalHome(focusOnAddressBar = focusOnAddressBar))
+            navController.navigate(BrowserFragmentDirections.actionGlobalHome(focusOnAddressBar = true))
         }
     }
 

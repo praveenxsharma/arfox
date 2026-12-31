@@ -69,18 +69,25 @@ class ArfoxBrowsingTrayGeometryTest {
         assertNull(selectBrowsingTrayGeometry(390.dp, 800.dp, 1f, true, site, reader, false))
     }
 
-    @Test fun `fresh Home with selector and voice stays floating across phone widths`() {
+    @Test fun `fresh Home with selector and voice stays single-row without an orphan row`() {
         for (width in 320..420) {
             val plan = requireNotNull(
                 selectFloatingDockPlan(
                     width.dp, 800.dp, 1f, false, listOf(selector), reader, false, BrowsingTrayStyle.Home, false,
                 )
             )
-            assertTrue(browsingOriginWidth(width.dp, plan.geometry, listOf(selector), if (plan.accessoryRow) emptyList() else reader) >= 96.dp)
-            if (width < 368) assertTrue(plan.accessoryRow)
+            assertFalse(plan.accessoryRow)
+            val inline = if (plan.omitSupplemental) emptyList() else reader
+            assertTrue(browsingOriginWidth(width.dp, plan.geometry, listOf(selector), inline) >= 64.dp)
+            if (width >= 336) {
+                assertFalse(plan.omitSupplemental)
+            } else {
+                assertTrue(plan.omitSupplemental)
+            }
         }
-        val roomy = requireNotNull(selectFloatingDockPlan(400.dp, 800.dp, 1f, false, listOf(selector), reader, false, BrowsingTrayStyle.Home, false))
-        assertFalse(roomy.accessoryRow)
+        val standardPhone = requireNotNull(selectFloatingDockPlan(360.dp, 800.dp, 1f, false, listOf(selector), reader, false, BrowsingTrayStyle.Home, false))
+        assertFalse(standardPhone.accessoryRow)
+        assertFalse(standardPhone.omitSupplemental)
     }
 
     @Test fun `empty browser retains floating reservation without depending on URL text`() {

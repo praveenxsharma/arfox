@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import mozilla.components.compose.base.theme.ArdiaTokens
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.wallpapers.WallpaperTheme
@@ -55,16 +57,34 @@ internal fun WorkspaceLibrary(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val threeAcross = maxWidth >= 540.dp && LocalDensity.current.fontScale <= 1.3f
             if (threeAcross) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LibraryTile(R.string.library_bookmarks, iconsR.drawable.mozac_ic_bookmark_24, onBookmarks, Modifier.weight(1f))
-                    LibraryTile(R.string.library_history, iconsR.drawable.mozac_ic_history_24, onHistory, Modifier.weight(1f))
-                    LibraryTile(R.string.arfox_synced_tabs, iconsR.drawable.mozac_ic_sync_tabs_24, onSyncedTabs, Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    LibraryTile(
+                        R.string.library_bookmarks, iconsR.drawable.mozac_ic_bookmark_24, onBookmarks, Modifier.weight(1f),
+                        RoundedCornerShape(topStart = ArdiaTokens.Corners.card, bottomStart = ArdiaTokens.Corners.card, topEnd = ArdiaTokens.Corners.control, bottomEnd = ArdiaTokens.Corners.control),
+                    )
+                    LibraryTile(
+                        R.string.library_history, iconsR.drawable.mozac_ic_history_24, onHistory, Modifier.weight(1f),
+                        RoundedCornerShape(ArdiaTokens.Corners.control),
+                    )
+                    LibraryTile(
+                        R.string.arfox_synced_tabs, iconsR.drawable.mozac_ic_sync_tabs_24, onSyncedTabs, Modifier.weight(1f),
+                        RoundedCornerShape(topStart = ArdiaTokens.Corners.control, bottomStart = ArdiaTokens.Corners.control, topEnd = ArdiaTokens.Corners.card, bottomEnd = ArdiaTokens.Corners.card),
+                    )
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LibraryTile(R.string.library_bookmarks, iconsR.drawable.mozac_ic_bookmark_24, onBookmarks, Modifier.fillMaxWidth())
-                    LibraryTile(R.string.library_history, iconsR.drawable.mozac_ic_history_24, onHistory, Modifier.fillMaxWidth())
-                    LibraryTile(R.string.arfox_synced_tabs, iconsR.drawable.mozac_ic_sync_tabs_24, onSyncedTabs, Modifier.fillMaxWidth())
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    LibraryTile(
+                        R.string.library_bookmarks, iconsR.drawable.mozac_ic_bookmark_24, onBookmarks, Modifier.fillMaxWidth(),
+                        RoundedCornerShape(topStart = ArdiaTokens.Corners.card, topEnd = ArdiaTokens.Corners.card, bottomStart = ArdiaTokens.Corners.control, bottomEnd = ArdiaTokens.Corners.control),
+                    )
+                    LibraryTile(
+                        R.string.library_history, iconsR.drawable.mozac_ic_history_24, onHistory, Modifier.fillMaxWidth(),
+                        RoundedCornerShape(ArdiaTokens.Corners.control),
+                    )
+                    LibraryTile(
+                        R.string.arfox_synced_tabs, iconsR.drawable.mozac_ic_sync_tabs_24, onSyncedTabs, Modifier.fillMaxWidth(),
+                        RoundedCornerShape(topStart = ArdiaTokens.Corners.control, topEnd = ArdiaTokens.Corners.control, bottomStart = ArdiaTokens.Corners.card, bottomEnd = ArdiaTokens.Corners.card),
+                    )
                 }
             }
         }
@@ -77,17 +97,18 @@ private fun LibraryTile(
     @DrawableRes icon: Int,
     onClick: () -> Unit,
     modifier: Modifier,
+    shape: Shape,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier.semantics { role = Role.Button },
-        shape = RoundedCornerShape(14.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(painterResource(icon), contentDescription = null)

@@ -7,17 +7,21 @@ package mozilla.components.compose.browser.awesomebar.internal
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -52,16 +57,21 @@ internal fun Suggestion(
     suggestion: AwesomeBar.Suggestion,
     colors: AwesomeBarColors,
     orientation: AwesomeBarOrientation,
+    shape: Shape = RoundedCornerShape(4.dp),
     onSuggestionClicked: () -> Unit,
     onAutoComplete: () -> Unit,
     onRemoveClicked: () -> Unit,
 ) {
     Row(
         modifier =
-            Modifier.clickable { onSuggestionClicked() }
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 1.dp)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable { onSuggestionClicked() }
                 .defaultMinSize(minHeight = AcornTheme.layout.space.static600)
                 .testTag(AwesomeBarTestTags.SUGGESTION)
-                .padding(start = AcornTheme.layout.space.dynamic200, end = AcornTheme.layout.space.dynamic50)
+                .padding(start = AcornTheme.layout.space.static150, end = AcornTheme.layout.space.static50)
     ) {
         val icon = suggestion.icon
         if (icon != null) {
@@ -159,18 +169,23 @@ private fun SuggestionIcon(
     indicator: Drawable?,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.width(30.dp).height(38.dp)) {
-        Image(
-            icon.asImageBitmap(),
-            contentDescription = null,
-            modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(2.dp)).width(24.dp).height(24.dp),
-            contentScale = ContentScale.Crop,
-        )
+    Box(modifier = modifier.size(36.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                icon.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
+        }
         if (indicator != null) {
             Image(
                 indicator.toBitmap().asImageBitmap(),
                 contentDescription = null,
-                modifier = Modifier.padding(top = 22.dp, start = 14.dp).width(16.dp).height(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).size(14.dp),
             )
         }
     }

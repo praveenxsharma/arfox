@@ -199,6 +199,7 @@ import org.mozilla.fenix.tabgroups.strip.TabGroupsStripScrollViewModel
 import org.mozilla.fenix.tabgroups.strip.observeSelectedTabForNavigation
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripAction
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripMiddleware
+import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripState
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripStore
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripTelemetryMiddleware
 import org.mozilla.fenix.tabstray.redux.state.Page
@@ -918,9 +919,12 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         captureToolbarBounds: Boolean,
         colors: ColorScheme,
     ) {
+        val tabGroupsStripVisible =
+            settings.shouldShowTabGroupsStrip &&
+                tabGroupsStripStore.stateFlow.collectAsState().value is TabGroupsStripState.TabGroupStripVisible
         ToolbarSlot(captureToolbarBounds, { toolbarBoundsInRoot = it }) {
             TopDividerColumn(
-                showDivider = settings.shouldShowTabGroupsStrip,
+                showDivider = tabGroupsStripVisible,
                 modifier = Modifier.fillMaxWidth(),
                 dividerColor = colors.outlineVariant,
             ) {

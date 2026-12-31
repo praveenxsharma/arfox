@@ -66,13 +66,14 @@ internal fun selectBrowsingTrayGeometry(
     expanded: Boolean,
     showSearchGlyph: Boolean = false,
     allowTighterMargins: Boolean = false,
+    minOriginWidth: Dp = 96.dp,
 ): BrowsingTrayGeometry? {
     if (keyboardVisible || width < 320.dp || width >= 600.dp || height < 480.dp || fontScale >= 1.5f) return null
     if (leading.any { !it.isStandardButton() && it !is SearchSelectorAction }) return null
     if (!expanded && supplemental.any { !it.isStandardButton() }) return null
     val inline = if (expanded) emptyList() else supplemental
     val sizes = if (allowTighterMargins) traySizes + BrowsingTrayGeometry(6.dp, 2.dp, 2.dp) else traySizes
-    return sizes.firstOrNull { browsingOriginWidth(width, it, leading, inline, showSearchGlyph) >= 96.dp }
+    return sizes.firstOrNull { browsingOriginWidth(width, it, leading, inline, showSearchGlyph) >= minOriginWidth }
 }
 
 /** The wallpaper host's transparent toolbar surface is not an actual legible chrome color. */
@@ -82,12 +83,15 @@ internal fun dockPaintBase(surface: Color, container: Color): Color =
 internal data class FloatingDockPlan(
     val geometry: BrowsingTrayGeometry,
     val accessoryRow: Boolean,
+    val omitSupplemental: Boolean = false,
 )
 
 /**
- * Home's Scaffold measures its actual height, unlike the browser engine which reserves exactly
- * 64dp or 104dp. On Home, move optional tools into a separate row before resorting to legacy chrome.
- * The primary address field, selector, tabs, menu and plus never disappear to make room for extras.
+ * Keep the resting dock to a single floating capsule (matching Ardia's clean bottom bar).
+ * On Home, place optional tools such as voice search inside the search pill when a readable
+ * label slot (>= 64dp) remains; on ultra-narrow widths omit them from the resting pill only,
+ * because voice search stays reachable inside the edit-mode bar. Only Fenix's explicit
+ * expanded toolbar setting reserves a second row.
  */
 internal fun selectFloatingDockPlan(
     width: Dp,
@@ -102,13 +106,14 @@ internal fun selectFloatingDockPlan(
     emptyOrigin: Boolean = false,
 ): FloatingDockPlan? {
     val isHome = style == BrowsingTrayStyle.Home
+    val minOrigin = if (isHome && !expanded) 64.dp else 96.dp
     val geometry = selectBrowsingTrayGeometry(
-        width, height, fontScale, keyboardVisible, leading, supplemental, expanded, showSearchGlyph, isHome || emptyOrigin,
+        width, height, fontScale, keyboardVisible, leading, supplemental, expanded, showSearchGlyph, isHome || emptyOrigin, minOrigin,
     )
     if (geometry != null) return FloatingDockPlan(geometry, expanded)
     if (!isHome || expanded || supplemental.isEmpty()) return null
-    val accessoryGeometry = selectBrowsingTrayGeometry(
-        width, height, fontScale, keyboardVisible, leading, supplemental, true, showSearchGlyph, true,
+    val singleRowGeometry = selectBrowsingTrayGeometry(
+        width, height, fontScale, keyboardVisible, leading, emptyList(), false, showSearchGlyph, true, 64.dp,
     ) ?: return null
-    return FloatingDockPlan(accessoryGeometry, true)
+    return FloatingDockPlan(singleRowGeometry, accessoryRow = false, omitSupplemental = true)
 }

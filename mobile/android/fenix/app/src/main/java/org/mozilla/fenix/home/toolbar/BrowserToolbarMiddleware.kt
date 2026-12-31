@@ -348,7 +348,7 @@ class BrowserToolbarMiddleware(
     ) {
         if (settings.enableHomepageAsNewTab) {
             fenixBrowserUseCases.addNewHomepageTab(private = browsingMode.isPrivate)
-            browsingModeManager.mode = browsingMode
+            openNewTab(store, browsingMode)
         } else {
             openNewTab(store, browsingMode)
         }

@@ -5,6 +5,7 @@
 package org.mozilla.fenix.home.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +39,8 @@ import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.modifier.thenConditional
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
+import mozilla.components.compose.base.theme.ardiaPanelBorderColor
+import mozilla.components.compose.base.theme.ardiaPanelColor
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
@@ -74,7 +78,7 @@ fun HomepageHeader(
         }
     val privateBrowsingButtonColor =
         if (browsingMode.isPrivate) {
-            colorResource(getAttr(iconsR.attr.mozac_ic_private_mode_circle_fill_icon_color))
+            MaterialTheme.colorScheme.onSurface
         } else {
             WallpaperTheme.onWallpaper
         }
@@ -149,10 +153,17 @@ private fun PrivateBrowsingButton(
 ) {
     IconToggleButton(
         modifier =
-            Modifier.background(
-                    color = colorResource(getAttr(iconsR.attr.mozac_ic_private_mode_circle_fill_background_color)),
-                    shape = CircleShape,
-                )
+            Modifier.then(
+                if (browsingMode.isPrivate) {
+                    Modifier.background(color = ardiaPanelColor(), shape = CircleShape)
+                        .border(1.dp, ardiaPanelBorderColor(), CircleShape)
+                } else {
+                    Modifier.background(
+                        color = colorResource(getAttr(iconsR.attr.mozac_ic_private_mode_circle_fill_background_color)),
+                        shape = CircleShape,
+                    )
+                }
+            )
                 .semantics {
                     role = Role.Switch
                     testTagsAsResourceId = true

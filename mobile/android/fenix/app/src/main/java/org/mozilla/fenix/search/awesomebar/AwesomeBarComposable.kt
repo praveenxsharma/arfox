@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -233,18 +234,17 @@ class AwesomeBarComposable(
                             else -> null
                         }
 
+                    val isBottomToolbar = components.settings.shouldUseBottomToolbar
                     Box(
                         modifier = Modifier
-                            .align(if (components.settings.shouldUseBottomToolbar) Alignment.BottomCenter else Alignment.TopCenter)
+                            .align(if (isBottomToolbar) Alignment.BottomCenter else Alignment.TopCenter)
                             .awesomeBarContentWidth(showCurrentTabData)
-                            .heightIn(max = 360.dp)
-                            .clip(
-                                if (components.settings.shouldUseBottomToolbar) {
-                                    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                                } else {
-                                    RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
-                                }
+                            .padding(
+                                top = if (isBottomToolbar) 0.dp else 10.dp,
+                                bottom = if (isBottomToolbar) 10.dp else 0.dp,
                             )
+                            .heightIn(max = 360.dp)
+                            .clip(RoundedCornerShape(24.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerLow),
                     ) {
                         AwesomeBar(

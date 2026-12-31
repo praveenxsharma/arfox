@@ -12,73 +12,109 @@
         android:clickable="false"
         android:focusable="false"
         android:focusableInTouchMode="false"
-        tools:background="#ffffffff"
         tools:parentTag="androidx.constraintlayout.widget.ConstraintLayout">
+
+    <!-- Left floating back/dismiss circle matching Ardia's find-on-page bar -->
+    <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/find_in_page_close_btn"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/arfox_find_pill_bg"
+            android:contentDescription="@string/mozac_feature_findindpage_dismiss"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/mozac_ic_back_24" />
+
+    <!-- Middle floating query pill background -->
+    <View
+            android:id="@+id/find_in_page_input_pill"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/arfox_find_pill_bg"
+            android:clickable="true"
+            android:focusable="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/find_in_page_nav_pill"
+            app:layout_constraintStart_toEndOf="@id/find_in_page_close_btn"
+            app:layout_constraintTop_toTopOf="parent" />
 
     <EditText
             android:id="@+id/find_in_page_query_text"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/mozac_feature_findinpage_query_marginStart"
-            android:background="#00000000"
-            android:ems="10"
-            android:gravity="center_vertical"
-            android:hint="@string/mozac_feature_findindpage_input"
+            android:layout_height="0dp"
             android:accessibilityHeading="true"
-            android:importantForAccessibility="yes"
+            android:background="#00000000"
             android:clickable="true"
             android:focusable="true"
             android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:hint="@string/mozac_feature_findindpage_input"
+            android:importantForAccessibility="yes"
+            android:importantForAutofill="no"
             android:inputType="textNoSuggestions"
             android:lines="1"
             android:maxLines="1"
+            android:paddingStart="16dp"
+            android:paddingEnd="8dp"
             android:textSize="@dimen/mozac_feature_findinpage_query_text_size"
+            app:layout_constraintBottom_toBottomOf="@id/find_in_page_input_pill"
             app:layout_constraintEnd_toStartOf="@id/find_in_page_result_text"
-            app:layout_constraintStart_toStartOf="parent"
-            android:importantForAutofill="no"
-            tools:ignore="UnusedAttribute"/>
+            app:layout_constraintStart_toStartOf="@id/find_in_page_input_pill"
+            app:layout_constraintTop_toTopOf="@id/find_in_page_input_pill"
+            tools:ignore="UnusedAttribute" />
 
     <TextView
             android:id="@+id/find_in_page_result_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/mozac_feature_findinpage_result_count_margin_end"
-            android:layout_marginStart="@dimen/mozac_feature_findinpage_result_count_margin_start"
-            android:textSize="@dimen/mozac_feature_findinpage_result_count_text_size"
             android:accessibilityLiveRegion="polite"
+            android:paddingEnd="14dp"
+            android:textSize="12.5sp"
+            app:layout_constraintBottom_toBottomOf="@id/find_in_page_input_pill"
+            app:layout_constraintEnd_toEndOf="@id/find_in_page_input_pill"
+            app:layout_constraintTop_toTopOf="@id/find_in_page_input_pill"
+            tools:text="1/5" />
+
+    <!-- Right floating previous/next match capsule -->
+    <View
+            android:id="@+id/find_in_page_nav_pill"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:background="@drawable/arfox_find_pill_bg"
+            android:clickable="true"
+            android:focusable="false"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/find_in_page_prev_btn"
-            app:layout_constraintStart_toEndOf="@+id/find_in_page_query_text"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="10/20"/>
+            app:layout_constraintEnd_toEndOf="@id/find_in_page_next_btn"
+            app:layout_constraintStart_toStartOf="@id/find_in_page_prev_btn"
+            app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/find_in_page_prev_btn"
-            style="@style/Mozac.Feature.FindInPage.Buttons"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/mozac_feature_findindpage_previous_result"
-            app:srcCompat="@drawable/mozac_ic_chevron_up_24"
+            android:scaleType="centerInside"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/find_in_page_next_btn"
-            app:layout_constraintStart_toEndOf="@+id/find_in_page_result_text"
-            app:layout_constraintTop_toTopOf="parent"/>
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/mozac_ic_chevron_up_24" />
 
     <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/find_in_page_next_btn"
-            style="@style/Mozac.Feature.FindInPage.Buttons"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/mozac_feature_findindpage_next_result"
-            app:srcCompat="@drawable/mozac_ic_chevron_down_24"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/find_in_page_close_btn"
-            app:layout_constraintStart_toEndOf="@+id/find_in_page_prev_btn"
-            app:layout_constraintTop_toTopOf="parent"/>
-
-    <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/find_in_page_close_btn"
-            style="@style/Mozac.Feature.FindInPage.Buttons"
-            android:contentDescription="@string/mozac_feature_findindpage_dismiss"
-            app:srcCompat="@drawable/mozac_ic_cross_24"
+            android:scaleType="centerInside"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/find_in_page_next_btn"
-            app:layout_constraintTop_toTopOf="parent"/>
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/mozac_ic_chevron_down_24" />
 </merge>

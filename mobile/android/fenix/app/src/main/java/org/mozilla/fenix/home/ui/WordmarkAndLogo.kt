@@ -4,44 +4,39 @@
 
 package org.mozilla.fenix.home.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import mozilla.components.compose.base.theme.ArdiaTokens
 import org.mozilla.fenix.R
 import org.mozilla.fenix.home.ui.HomepageTestTag.HOMEPAGE_WORDMARK_LOGO
 import org.mozilla.fenix.home.ui.HomepageTestTag.HOMEPAGE_WORDMARK_TEXT
-import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Semantic property for accessing a Composable item's current resource property. */
 internal val ResourceId = SemanticsPropertyKey<Int>("ResourceId")
 internal var SemanticsPropertyReceiver.resourceId by ResourceId
 
-private val MARK_SIZE = 32.dp
-private val MARK_SPACING = 10.dp
+private val WORDMARK_HEIGHT = 40.dp
 
 /**
- * The Arfox monogram followed by the Arfox wordmark.
+ * The original ARFOX Mystical Western wordmark lockup (sheriff-star mark + outlined Rye lettering).
  *
- * @param wordmarkTextColor Tint applied to the wordmark text, or null to use the theme on-surface color.
+ * @param wordmarkTextColor Optional ink color over wallpaper; luminance picks dark vs light artwork.
  * @param modifier [Modifier] to be applied to the layout.
  */
 @Composable
@@ -49,49 +44,42 @@ internal fun WordmarkAndLogo(
     wordmarkTextColor: Color?,
     modifier: Modifier = Modifier,
 ) {
+    val useDarkBackgroundArt = (wordmarkTextColor ?: MaterialTheme.colorScheme.onSurface).luminance() >= 0.5f
     Row(
-        modifier = modifier,
+        modifier = modifier.semantics {
+            testTagsAsResourceId = true
+            testTag = HOMEPAGE_WORDMARK_TEXT
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Logo()
-        Wordmark(wordmarkTextColor)
-    }
-}
-
-@Composable
-internal fun Logo() {
-    Box(
-        modifier =
-            Modifier.padding(end = MARK_SPACING)
-                .size(MARK_SIZE)
-                .clip(RoundedCornerShape(ArdiaTokens.Corners.tile))
-                .background(brush = FirefoxTheme.gradients.accent.brush)
+        Image(
+            painter = painterResource(
+                if (useDarkBackgroundArt) R.drawable.ic_arfox_wordmark_dark else R.drawable.ic_arfox_wordmark_light,
+            ),
+            contentDescription = stringResource(R.string.app_name),
+            contentScale = ContentScale.FillHeight,
+            modifier = Modifier
+                .height(WORDMARK_HEIGHT)
                 .semantics {
                     testTagsAsResourceId = true
                     testTag = HOMEPAGE_WORDMARK_LOGO
                     resourceId = R.attr.fenixWordmarkLogo
                 },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.app_name).take(1),
-            color = Color.White,
-            style = FirefoxTheme.typography.headline8,
-            fontWeight = FontWeight.W700,
         )
     }
 }
 
 @Composable
-internal fun Wordmark(color: Color?) {
-    Text(
-        text = stringResource(R.string.app_name),
-        modifier =
-            Modifier.semantics {
+internal fun Logo() {
+    Image(
+        painter = painterResource(R.drawable.ic_arfox_mark_48),
+        contentDescription = null,
+        modifier = Modifier
+            .size(36.dp)
+            .semantics {
                 testTagsAsResourceId = true
-                testTag = HOMEPAGE_WORDMARK_TEXT
+                testTag = HOMEPAGE_WORDMARK_LOGO
+                resourceId = R.attr.fenixWordmarkLogo
             },
-        color = color ?: MaterialTheme.colorScheme.onSurface,
-        style = FirefoxTheme.typography.headline6,
     )
 }

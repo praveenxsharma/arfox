@@ -166,7 +166,7 @@ class DefaultSuggestionsStringsProvider(
      *
      * This header is used in the awesomebar to indicate suggestions that are powered by Firefox Suggest.
      */
-    override val firefoxSuggestHeader = context.getString(R.string.firefox_suggest_header)
+    override val firefoxSuggestHeader = context.getString(R.string.arfox_suggest_header)
 
     /**
      * Returns the static string for the "Firefox Suggest Online" header.

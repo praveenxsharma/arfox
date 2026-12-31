@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.browser.awesomebar.AwesomeBarColors
@@ -34,7 +35,7 @@ internal fun SuggestionGroup(
             modifier =
                 Modifier.padding(
                         vertical = AcornTheme.layout.space.static100,
-                        horizontal = AcornTheme.layout.space.dynamic200,
+                        horizontal = 20.dp,
                     )
                     .fillMaxWidth(),
             fontSize = 14.sp,
