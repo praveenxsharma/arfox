@@ -5,24 +5,15 @@
 package org.mozilla.fenix.settings
 
 import android.content.Context
-import android.content.res.Configuration
 import android.os.Build
-import android.os.Build.VERSION.SDK_INT
 import android.os.Bundle
-import android.view.View
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import mozilla.components.feature.summarize.settings.SummarizationSettings
 import org.mozilla.fenix.FeatureFlags
 import org.mozilla.fenix.GleanMetrics.AppTheme
 import org.mozilla.fenix.GleanMetrics.CustomizationSettings
@@ -33,407 +24,196 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.isTallWindow
-import org.mozilla.fenix.ext.isWideWindow
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
-import org.mozilla.fenix.settings.settingssearch.PreferenceFileInformation.CustomizationPreferences
+import org.mozilla.fenix.gecko.ArfoxBackgroundPlayExtension
+import org.mozilla.fenix.gecko.ArfoxPerformancePrefs
 import org.mozilla.fenix.settings.settingssearch.SettingsSearchItem
 import org.mozilla.fenix.settings.settingssearch.SettingsSearchProvider
-import org.mozilla.fenix.translations.TranslationsEnabledSettings
-import org.mozilla.fenix.utils.Settings
 import org.mozilla.fenix.utils.view.addToRadioGroup
 
-/** Lets the user customize the UI. */
-@Suppress("TooManyFunctions")
+/**
+ * Revamped ARFOX Customization screen containing only features ARFOX supports:
+ * expressive theming (mode, accents, Material You, surface tint), bottom/top bar placement,
+ * dock gestures, menu customization, background audio playback, and Gecko performance toggles.
+ */
 class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
-    private lateinit var radioLightTheme: RadioButtonPreference
-    private lateinit var radioDarkTheme: RadioButtonPreference
-    private lateinit var radioDarkestTheme: RadioButtonPreference
-    private lateinit var radioAutoBatteryTheme: RadioButtonPreference
-    private lateinit var radioFollowDeviceTheme: RadioButtonPreference
-    private lateinit var radioHomepageSearchMiddle: RadioButtonPreference
-    private lateinit var radioHomepageSearchTop: RadioButtonPreference
     private val args by navArgs<CustomizationFragmentArgs>()
-
-    private var isOledThemeApplied = false
-
-    // Cached reactive feature state used when (re)building preferences.
-    // Defaults match the DataStore defaults (summarization off, translations on)
-    private var dynamicFeaturesStatus =
-        DynamicFeaturesStatus(
-            isSummarizationFeatureEnabled = false,
-            isSummarizationGestureEnabled = false,
-            isTranslationsFeatureEnabled = true,
-            isTranslationsFeatureSupported = false,
-        )
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.customization_preferences, rootKey)
-
-        isOledThemeApplied = requireComponents.settings.shouldUseOledTheme
-
-        setupPreferences(dynamicFeaturesStatus)
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                val summarizationDataStore = SummarizationSettings.dataStore(requireContext())
-                val translationsDataStore = TranslationsEnabledSettings.dataStore(requireContext())
-                val browserStore = requireComponents.core.store
-                combine(
-                        summarizationDataStore.getFeatureEnabledUserStatus(),
-                        summarizationDataStore.getGestureEnabledUserStatus(),
-                        translationsDataStore.isEnabled,
-                        browserStore.stateFlow,
-                    ) { isSummarizationEnabled, isSummarizationGestureEnabled, areTranslationsEnabled, browserState ->
-                        DynamicFeaturesStatus(
-                            isSummarizationFeatureEnabled = isSummarizationEnabled == true,
-                            isSummarizationGestureEnabled = isSummarizationGestureEnabled,
-                            isTranslationsFeatureEnabled = areTranslationsEnabled,
-                            isTranslationsFeatureSupported = browserState.translationEngine.isEngineSupported ?: false,
-                        )
-                    }
-                    .distinctUntilChanged()
-                    .collect { status ->
-                        setupPreferences(status)
-                    }
-            }
-        }
+        setupAppearancePicker()
+        setupToolbarCategory()
+        setupGesturesCategory()
+        setupMenuCategory()
+        setupPlaybackCategory()
+        setupPerformanceCategory()
     }
 
     override fun onResume() {
         super.onResume()
         showToolbar(getString(R.string.preferences_customize))
-        args.preferenceToScrollTo?.let {
-            scrollToPreferenceWithHighlight(it)
-        }
+        args.preferenceToScrollTo?.let { scrollToPreferenceWithHighlight(it) }
     }
 
-    private fun setupPreferences(status: DynamicFeaturesStatus) {
-        dynamicFeaturesStatus = status
-
-        bindFollowDeviceTheme()
-        bindDarkTheme()
-        bindDarkestTheme()
-        bindLightTheme()
-        bindAutoBatteryTheme()
-        setupRadioGroups()
-        bindHomepageSearchPosition()
-        setupToolbarCategory()
-        updateHomepageSearchPositionVisibility()
-        setupTabStripDisplayCategory()
-        setupTabStripLocationCategory()
-        setupToolbarLayout()
-        setupMenuCategory()
-        updateToolbarShortcut()
-
-        // if tab strip is enabled, swipe toolbar to switch tabs should not be enabled so the
-        // preference is not shown
-        val tabletAndTabStripEnabled = Settings(requireContext()).isTabStripEnabled
-        setupGesturesCategory(
-            isSwipeToolbarToSwitchTabsVisible = !tabletAndTabStripEnabled,
-            isSummarizationEnabled = status.isSummarizationFeatureEnabled,
-            isSummarizationGestureEnabled = status.isSummarizationGestureEnabled,
-        )
-    }
-
-    private fun updateToolbarShortcut() {
-        val category = requirePreference<PreferenceCategory>(R.string.pref_key_customization_category_toolbar_shortcut)
-        val settings = requireComponents.settings
-        val isExpandedToolbarEnabled = settings.shouldUseExpandedToolbar && isTallWindow() && !isWideWindow()
-        val isAnyShortcutSelectedForSimpleToolbar = settings.toolbarSimpleShortcutKey != ShortcutType.NONE.value
-
-        val shortcutPreference =
-            if (isExpandedToolbarEnabled) {
-                buildExpandedToolbarCustomButtonSetting()
-            } else if (settings.isTabStripEnabled) {
-                if (settings.toolbarTabStripShortcutKey != ShortcutType.NONE.value) {
-                    buildTabStripToolbarWithCustomButtonSelectedSetting()
-                } else {
-                    buildTabStripToolbarWithNoCustomButtonSelectedSetting()
+    private fun setupAppearancePicker() {
+        val picker = findPreference<ArfoxAppearancePreference>("arfox_appearance_picker") ?: return
+        picker.onModeSelected = { modeKey ->
+            val settings = requireComponents.settings
+            val nightMode = when (modeKey) {
+                "light" -> {
+                    settings.shouldUseLightTheme = true
+                    settings.shouldUseDarkTheme = false
+                    settings.shouldUseOledTheme = false
+                    settings.shouldFollowDeviceTheme = false
+                    AppCompatDelegate.MODE_NIGHT_NO
                 }
-            } else if (isAnyShortcutSelectedForSimpleToolbar) {
-                buildSimpleToolbarWithCustomButtonSelectedSetting()
-            } else {
-                buildSimpleToolbarWithNoCustomButtonSelectedSetting()
-            }
-        category.apply {
-            removeAll()
-            addPreference(shortcutPreference)
-            val shortcutOptions = shortcutPreference.getShortcutOptions()
-            shortcutOptions.forEach(::addPreference)
-        }
-    }
-
-    private fun buildExpandedToolbarCustomButtonSetting() =
-        ToolbarExpandedShortcutPreference(requireContext()).apply {
-            key = getString(R.string.pref_key_toolbar_expanded_shortcut)
-            layoutResource = R.layout.preference_toolbar_shortcut
-            isTranslationsFeatureEnabled = dynamicFeaturesStatus.isTranslationsFeatureEnabled
-        }
-
-    private fun buildSimpleToolbarWithCustomButtonSelectedSetting() =
-        ToolbarSimpleShortcutPreference(requireContext()).apply {
-            key = getString(R.string.pref_key_toolbar_simple_shortcut)
-            layoutResource = R.layout.preference_toolbar_shortcut
-            isTranslationsFeatureEnabled = dynamicFeaturesStatus.isTranslationsFeatureEnabled
-            optionChangedListener = { newOption ->
-                if (newOption == null || newOption.key.value == ShortcutType.NONE.value) {
-                    updateToolbarShortcut()
+                "dark" -> {
+                    settings.shouldUseLightTheme = false
+                    settings.shouldUseDarkTheme = true
+                    settings.shouldUseOledTheme = false
+                    settings.shouldFollowDeviceTheme = false
+                    AppTheme.darkThemeSelected.record(AppTheme.DarkThemeSelectedExtra("SETTINGS"))
+                    AppCompatDelegate.MODE_NIGHT_YES
+                }
+                "oled" -> {
+                    settings.shouldUseLightTheme = false
+                    settings.shouldUseDarkTheme = false
+                    settings.shouldUseOledTheme = true
+                    settings.shouldFollowDeviceTheme = false
+                    AppTheme.oledThemeSelected.record(AppTheme.OledThemeSelectedExtra("SETTINGS"))
+                    AppCompatDelegate.MODE_NIGHT_YES
+                }
+                else -> {
+                    settings.shouldUseLightTheme = false
+                    settings.shouldUseDarkTheme = false
+                    settings.shouldUseOledTheme = false
+                    settings.shouldFollowDeviceTheme = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
                 }
             }
-        }
-
-    private fun buildSimpleToolbarWithNoCustomButtonSelectedSetting() =
-        ToolbarSimpleNoShortcutPreference(requireContext()).apply {
-            key = getString(R.string.pref_key_toolbar_simple_no_shortcut)
-            layoutResource = R.layout.preference_toolbar_shortcut
-            isTranslationsFeatureEnabled = dynamicFeaturesStatus.isTranslationsFeatureEnabled
-            optionChangedListener = { newOption ->
-                if (newOption == null || newOption.key.value != ShortcutType.NONE.value) {
-                    updateToolbarShortcut()
-                }
+            AppCompatDelegate.setDefaultNightMode(nightMode)
+            with(requireComponents.core) {
+                engine.settings.preferredColorScheme = getPreferredColorScheme()
             }
+            requireComponents.useCases.sessionUseCases.reload.invoke()
+            activity?.recreate()
         }
-
-    private fun buildTabStripToolbarWithCustomButtonSelectedSetting() =
-        ToolbarTabStripShortcutPreference(requireContext()).apply {
-            key = getString(R.string.pref_key_toolbar_tab_strip_shortcut)
-            layoutResource = R.layout.preference_toolbar_shortcut
-            isTranslationsFeatureEnabled = dynamicFeaturesStatus.isTranslationsFeatureEnabled
-            optionChangedListener = { newOption ->
-                if (newOption == null || newOption.key.value == ShortcutType.NONE.value) {
-                    updateToolbarShortcut()
-                }
-            }
-        }
-
-    private fun buildTabStripToolbarWithNoCustomButtonSelectedSetting() =
-        ToolbarTabStripNoShortcutPreference(requireContext()).apply {
-            key = getString(R.string.pref_key_toolbar_tab_strip_no_shortcut)
-            layoutResource = R.layout.preference_toolbar_shortcut
-            isTranslationsFeatureEnabled = dynamicFeaturesStatus.isTranslationsFeatureEnabled
-            optionChangedListener = { newOption ->
-                if (newOption == null || newOption.key.value != ShortcutType.NONE.value) {
-                    updateToolbarShortcut()
-                }
-            }
-        }
-
-    private fun setupRadioGroups() {
-        addToRadioGroup(
-            radioLightTheme,
-            radioDarkTheme,
-            radioDarkestTheme,
-            if (SDK_INT >= Build.VERSION_CODES.P) {
-                radioFollowDeviceTheme
-            } else {
-                radioAutoBatteryTheme
-            },
-        )
-    }
-
-    private fun bindLightTheme() {
-        radioLightTheme = requirePreference(R.string.pref_key_light_theme)
-        radioLightTheme.onClickListener {
-            setNewTheme(AppCompatDelegate.MODE_NIGHT_NO)
-        }
-    }
-
-    private fun bindAutoBatteryTheme() {
-        radioAutoBatteryTheme = requirePreference(R.string.pref_key_auto_battery_theme)
-        radioAutoBatteryTheme.onClickListener {
-            setNewTheme(AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY)
-        }
-    }
-
-    private fun bindDarkTheme() {
-        radioDarkTheme = requirePreference(R.string.pref_key_dark_theme)
-        radioDarkTheme.onClickListener {
-            AppTheme.darkThemeSelected.record(AppTheme.DarkThemeSelectedExtra("SETTINGS"))
-            setNewTheme(AppCompatDelegate.MODE_NIGHT_YES)
-        }
-    }
-
-    private fun bindDarkestTheme() {
-        radioDarkestTheme = requirePreference(R.string.pref_key_oled_theme)
-        radioDarkestTheme.onClickListener {
-            AppTheme.oledThemeSelected.record(AppTheme.OledThemeSelectedExtra("SETTINGS"))
-            setNewTheme(AppCompatDelegate.MODE_NIGHT_YES, useOledTheme = true)
-        }
-    }
-
-    private fun bindFollowDeviceTheme() {
-        radioFollowDeviceTheme = requirePreference(R.string.pref_key_follow_device_theme)
-        if (SDK_INT >= Build.VERSION_CODES.P) {
-            radioFollowDeviceTheme.onClickListener {
-                setNewTheme(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-            }
-        }
-    }
-
-    private fun setNewTheme(mode: Int, useOledTheme: Boolean = false) {
-        // Avoid recreating the activity if the selected theme is already applied. Dark and Darkest both use
-        // MODE_NIGHT_YES, so switching between them leaves the night mode unchanged.
-        if (AppCompatDelegate.getDefaultNightMode() == mode && isOledThemeApplied == useOledTheme) return
-
-        isOledThemeApplied = useOledTheme
-        AppCompatDelegate.setDefaultNightMode(mode)
-        activity?.recreate()
-        with(requireComponents.core) {
-            engine.settings.preferredColorScheme = getPreferredColorScheme()
-        }
-        requireComponents.useCases.sessionUseCases.reload.invoke()
     }
 
     private fun setupToolbarCategory() {
         val topPreference = requirePreference<RadioButtonPreference>(R.string.pref_key_toolbar_top)
         topPreference.onClickListener {
             ToolbarSettings.changedPosition.record(ToolbarSettings.ChangedPositionExtra(Position.TOP.name))
-
-            updateToolbarLayoutIcons()
-            updateHomepageSearchPositionVisibility()
         }
-
         val bottomPreference = requirePreference<RadioButtonPreference>(R.string.pref_key_toolbar_bottom)
         bottomPreference.onClickListener {
             ToolbarSettings.changedPosition.record(ToolbarSettings.ChangedPositionExtra(Position.BOTTOM.name))
-
-            updateToolbarLayoutIcons()
-            updateHomepageSearchPositionVisibility()
         }
-
         val toolbarPosition = requireComponents.settings.toolbarPosition
         topPreference.setCheckedWithoutClickListener(toolbarPosition == ToolbarPosition.TOP)
         bottomPreference.setCheckedWithoutClickListener(toolbarPosition == ToolbarPosition.BOTTOM)
-
         addToRadioGroup(topPreference, bottomPreference)
     }
 
-    private fun bindHomepageSearchPosition() {
-        radioHomepageSearchMiddle = requirePreference(R.string.pref_key_enable_homepage_searchbar2)
-        radioHomepageSearchTop = requirePreference(R.string.pref_key_homepage_search_location_top)
-
-        val middleSearchEnabled = requireComponents.settings.enableHomepageSearchBar
-        radioHomepageSearchMiddle.setCheckedWithoutClickListener(middleSearchEnabled)
-        radioHomepageSearchTop.setCheckedWithoutClickListener(!middleSearchEnabled)
-
-        addToRadioGroup(radioHomepageSearchMiddle, radioHomepageSearchTop)
-    }
-
-    private fun updateHomepageSearchPositionVisibility() {
-        val isVisible = requireComponents.settings.toolbarPosition == ToolbarPosition.TOP
-
-        requirePreference<Preference>(R.string.pref_key_homepage_search_location_header).isVisible = isVisible
-        radioHomepageSearchMiddle.isVisible = isVisible
-        radioHomepageSearchTop.isVisible = isVisible
-    }
-
-    private fun setupTabStripDisplayCategory() {
-        val tabStripSwitch = requirePreference<SwitchPreferenceCompat>(R.string.pref_key_tab_strip_show)
-        val context = requireContext()
-
-        tabStripSwitch.isChecked = Settings(requireContext()).isTabStripEnabled
-
-        tabStripSwitch.setOnPreferenceChangeListener { _, newValue ->
-            val enabled = newValue as Boolean
-            context.components.settings.isTabStripEnabled = enabled
-            setupToolbarLayout()
-            setupTabStripLocationCategory()
-            updateToolbarShortcut()
-            true
-        }
-    }
-
-    private fun setupTabStripLocationCategory() {
-        val settings = requireComponents.settings
-        val isTabStripEnabled = settings.isTabStripEnabled
-
-        requirePreference<PreferenceCategory>(R.string.pref_key_tab_strip_location).isVisible = isTabStripEnabled
-        if (!isTabStripEnabled) return
-
-        val topPreference = requirePreference<RadioButtonPreference>(R.string.pref_key_tab_bar_top)
-        topPreference.onClickListener {
-            ToolbarSettings.changedPosition.record(ToolbarSettings.ChangedPositionExtra(Position.TOP.name))
-        }
-        val bottomPreference = requirePreference<RadioButtonPreference>(R.string.pref_key_tab_bar_bottom)
-        bottomPreference.onClickListener {
-            ToolbarSettings.changedPosition.record(ToolbarSettings.ChangedPositionExtra(Position.BOTTOM.name))
-        }
-
-        val tabStripPosition = settings.tabStripPosition
-        topPreference.setCheckedWithoutClickListener(tabStripPosition == ToolbarPosition.TOP)
-        bottomPreference.setCheckedWithoutClickListener(tabStripPosition == ToolbarPosition.BOTTOM)
-
-        addToRadioGroup(topPreference, bottomPreference)
-    }
-
-    private fun setupToolbarLayout() {
-        (requirePreference(R.string.pref_key_customization_category_toolbar_layout) as PreferenceCategory).apply {
-            isVisible = isTallWindow() && !isWideWindow()
-        }
-
-        val layoutToggle = requirePreference<ToggleRadioButtonPreference>(R.string.pref_key_toolbar_expanded)
-        layoutToggle.setOnToggleChanged {
-            updateToolbarShortcut()
-        }
-        updateToolbarLayoutIcons()
-    }
-
-    private fun updateToolbarLayoutIcons() {
-        (requirePreference(R.string.pref_key_toolbar_expanded) as ToggleRadioButtonPreference).apply {
-            if (requireComponents.settings.shouldUseBottomToolbar) {
-                updateIcon(R.drawable.ic_toolbar_bottom_expanded, R.drawable.ic_toolbar_bottom_simple)
-            } else {
-                updateIcon(R.drawable.ic_toolbar_top_expanded, R.drawable.ic_toolbar_top_simple)
-            }
-        }
-    }
-
-    private fun setupGesturesCategory(
-        isSwipeToolbarToSwitchTabsVisible: Boolean,
-        isSummarizationEnabled: Boolean,
-        isSummarizationGestureEnabled: Boolean,
-    ) {
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_website_pull_to_refresh).apply {
-            isVisible = FeatureFlags.PULL_TO_REFRESH_ENABLED
-            isChecked = context.components.settings.isPullToRefreshEnabledInBrowser
-            onPreferenceChangeListener = SharedPreferenceUpdater()
-        }
+    private fun setupGesturesCategory() {
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_dynamic_toolbar).apply {
             isChecked = context.components.settings.isDynamicToolbarEnabled
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_swipe_toolbar_switch_tabs).apply {
             isChecked = context.components.settings.isSwipeToolbarToSwitchTabsEnabled
-            isVisible = isSwipeToolbarToSwitchTabsVisible
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_swipe_toolbar_show_tabs).apply {
             isChecked = context.components.settings.isSwipeToolbarToShowTabsEnabled
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_shake_gesture_enabled).apply {
-            isVisible = isSummarizationEnabled
-            isChecked = isSummarizationGestureEnabled
-            onPreferenceChangeListener = { _, newValue ->
-                val updatedValue = (newValue as? Boolean) ?: false
-                viewLifecycleOwner.lifecycleScope.launch {
-                    SummarizationSettings.dataStore(requireContext()).setGestureEnabledUserStatus(updatedValue)
-                }
-                true
-            }
+        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_website_pull_to_refresh).apply {
+            isVisible = FeatureFlags.PULL_TO_REFRESH_ENABLED
+            isChecked = context.components.settings.isPullToRefreshEnabledInBrowser
+            onPreferenceChangeListener = SharedPreferenceUpdater()
         }
     }
 
     private fun setupMenuCategory() {
         val isEnabled = requireComponents.settings.isMenuCustomizationScreenEnabled
         requirePreference<PreferenceCategory>(R.string.pref_key_customization_category_menu).isVisible = isEnabled
+    }
+
+    private fun setupPlaybackCategory() {
+        findPreference<SwitchPreferenceCompat>("arfox_background_audio_enabled")?.apply {
+            isChecked = requireComponents.settings.arfoxBackgroundAudioEnabled
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as? Boolean ?: return@setOnPreferenceChangeListener false
+                requireComponents.settings.arfoxBackgroundAudioEnabled = enabled
+                ArfoxBackgroundPlayExtension.sync(requireComponents.core.engine, enabled)
+                true
+            }
+        }
+    }
+
+    private fun setupPerformanceCategory() {
+        val settings = requireComponents.settings
+        findPreference<SwitchPreferenceCompat>("arfox_perf_reduce_blur")?.apply {
+            isChecked = settings.arfoxPerfReduceBlur
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as? Boolean ?: return@setOnPreferenceChangeListener false
+                settings.arfoxPerfReduceBlur = enabled
+                ArfoxPerformancePrefs.applyReduceBlur(enabled)
+                true
+            }
+        }
+        findPreference<SwitchPreferenceCompat>("arfox_perf_stop_animated_images")?.apply {
+            isChecked = settings.arfoxPerfStopAnimatedImages
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as? Boolean ?: return@setOnPreferenceChangeListener false
+                settings.arfoxPerfStopAnimatedImages = enabled
+                ArfoxPerformancePrefs.applyStopAnimatedImages(enabled)
+                true
+            }
+        }
+        findPreference<SwitchPreferenceCompat>("arfox_perf_reduce_motion")?.apply {
+            isChecked = settings.arfoxPerfReduceMotion
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as? Boolean ?: return@setOnPreferenceChangeListener false
+                settings.arfoxPerfReduceMotion = enabled
+                ArfoxPerformancePrefs.applyReduceMotion(enabled)
+                true
+            }
+        }
+        findPreference<SwitchPreferenceCompat>("arfox_perf_disable_webgl")?.apply {
+            isChecked = settings.arfoxPerfDisableWebgl
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as? Boolean ?: return@setOnPreferenceChangeListener false
+                settings.arfoxPerfDisableWebgl = enabled
+                ArfoxPerformancePrefs.applyDisableWebgl(enabled)
+                true
+            }
+        }
+        findPreference<SwitchPreferenceCompat>("arfox_perf_cap_frame_rate")?.apply {
+            isChecked = settings.arfoxPerfCapFrameRate
+            setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue as? Boolean ?: return@setOnPreferenceChangeListener false
+                settings.arfoxPerfCapFrameRate = enabled
+                ArfoxPerformancePrefs.applyCapFrameRate(enabled)
+                true
+            }
+        }
+        findPreference<SwitchPreferenceCompat>("arfox_perf_fission_disabled")?.apply {
+            isChecked = settings.arfoxPerfFissionDisabled
+            setOnPreferenceChangeListener { _, newValue ->
+                val disabled = newValue as? Boolean ?: return@setOnPreferenceChangeListener false
+                settings.arfoxPerfFissionDisabled = disabled
+                Toast.makeText(
+                    requireContext(),
+                    R.string.arfox_pref_restart_required_toast,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                true
+            }
+        }
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
@@ -455,40 +235,15 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
         return super.onPreferenceTreeClick(preference)
     }
 
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        setupToolbarLayout()
-        updateToolbarShortcut()
-    }
-
     companion object {
-        // Used to send telemetry data about toolbar position changes
         enum class Position {
             TOP,
             BOTTOM,
         }
     }
-
-    private data class DynamicFeaturesStatus(
-        val isSummarizationFeatureEnabled: Boolean,
-        val isSummarizationGestureEnabled: Boolean,
-        val isTranslationsFeatureEnabled: Boolean,
-        val isTranslationsFeatureSupported: Boolean,
-    )
 }
 
-/** Provides the toolbar shortcuts options for use in settings search. */
+/** Retained as an empty provider because stock toolbar shortcut pickers were removed for Ardia's dock. */
 object ToolbarShortcutSettingsSearchProvider : SettingsSearchProvider {
-    private val preferenceFileInformation = CustomizationPreferences
-
-    override fun getSearchItems(context: Context) =
-        listOf(
-            SettingsSearchItem(
-                title = context.getString(R.string.preferences_toolbar_shortcut),
-                summary = "",
-                preferenceKey = context.getString(R.string.pref_key_customization_category_toolbar_shortcut),
-                categoryHeader = context.getString(preferenceFileInformation.categoryHeaderResourceId),
-                preferenceFileInformation = preferenceFileInformation,
-            )
-        )
+    override fun getSearchItems(context: Context): List<SettingsSearchItem> = emptyList()
 }

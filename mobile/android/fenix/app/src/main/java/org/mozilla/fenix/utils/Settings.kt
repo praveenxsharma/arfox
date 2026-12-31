@@ -12,6 +12,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.Build
 import android.os.Environment
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.VisibleForTesting
@@ -203,7 +204,7 @@ class Settings(
         lazyFeatureFlagBooleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_pocket_homescreen_recommendations),
             featureFlag = ContentRecommendationsFeatureHelper.isContentRecommendationsFeatureEnabled(appContext),
-            defaultValue = { homescreenSections[HomeScreenSection.POCKET] == true },
+            defaultValue = { false },
         )
 
     /** Indicates what simple toolbar shortcut key is currently selected. */
@@ -245,7 +246,7 @@ class Settings(
     val showPocketSponsoredStories by
         lazyFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_pocket_sponsored_stories),
-            defaultValue = { homescreenSections[HomeScreenSection.POCKET_SPONSORED_STORIES] == true },
+            defaultValue = { false },
             featureFlag = ContentRecommendationsFeatureHelper.isPocketSponsoredStoriesFeatureEnabled(appContext),
         )
 
@@ -729,7 +730,7 @@ class Settings(
     var crashReportChoice by
         stringPreference(
             appContext.getPreferenceKey(R.string.pref_key_crash_reporting_choice),
-            default = CrashReportOption.Ask.toString(),
+            default = CrashReportOption.Never.toString(),
         )
 
     val isRemoteDebuggingEnabled by
@@ -741,7 +742,7 @@ class Settings(
     var isTelemetryEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_telemetry),
-            default = true,
+            default = false,
         )
 
     var isMarketingTelemetryEnabled by
@@ -898,7 +899,7 @@ class Settings(
     var isRolloutsEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_rollouts),
-            default = { appContext.components.nimbus.sdk.rolloutParticipation },
+            default = { false },
         )
 
     /**
@@ -2481,7 +2482,7 @@ class Settings(
     var showContileFeature by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_contile),
-            default = true,
+            default = false,
         )
 
     /** Blocklist used to filter items from the home screen that have previously been removed. */
@@ -2862,7 +2863,7 @@ class Settings(
     var showSponsoredSuggestions by
         lazyFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_show_sponsored_suggestions),
-            defaultValue = { enableFxSuggest },
+            defaultValue = { false },
             featureFlag = FeatureFlags.FX_SUGGEST,
         )
 
@@ -3666,4 +3667,55 @@ class Settings(
                 powerSavingModeAutoPreference = false
             }
         }
+
+    // ARFOX expressive theming, playback, and performance preferences.
+    var arfoxAccentPreset by stringPreference(
+        key = "arfox_accent_preset",
+        default = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "dynamic" else "western",
+    )
+
+    var arfoxSurfaceIntensity by stringPreference(
+        key = "arfox_surface_intensity",
+        default = "standard",
+    )
+
+    var arfoxBackgroundAudioEnabled by booleanPreference(
+        key = "arfox_background_audio_enabled",
+        default = true,
+    )
+
+    var arfoxPerfReduceBlur by booleanPreference(
+        key = "arfox_perf_reduce_blur",
+        default = false,
+    )
+
+    var arfoxPerfStopAnimatedImages by booleanPreference(
+        key = "arfox_perf_stop_animated_images",
+        default = false,
+    )
+
+    var arfoxPerfReduceMotion by booleanPreference(
+        key = "arfox_perf_reduce_motion",
+        default = false,
+    )
+
+    var arfoxPerfDisableWebgl by booleanPreference(
+        key = "arfox_perf_disable_webgl",
+        default = false,
+    )
+
+    var arfoxPerfCapFrameRate by booleanPreference(
+        key = "arfox_perf_cap_frame_rate",
+        default = false,
+    )
+
+    var arfoxPerfFissionDisabled by booleanPreference(
+        key = "arfox_perf_fission_disabled",
+        default = false,
+    )
+
+    var arfoxOnboardingCompleted by booleanPreference(
+        key = "arfox_onboarding_completed",
+        default = false,
+    )
 }

@@ -55,7 +55,6 @@ import mozilla.components.support.utils.BuildManufacturerChecker
 import mozilla.components.support.utils.DateTimeProvider
 import mozilla.components.support.utils.DefaultDateTimeProvider
 import mozilla.components.support.utils.ext.navigateToDefaultBrowserAppsSettings
-import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.Config
@@ -81,7 +80,6 @@ import org.mozilla.fenix.ext.navigateToNotificationsSettings
 import org.mozilla.fenix.ext.openInNewTab
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
-import org.mozilla.fenix.ext.showToolbarWithIconButton
 import org.mozilla.fenix.home.maybeNavigateToSystemSetToDefaultAction
 import org.mozilla.fenix.home.maybeRequestDefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -228,6 +226,24 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        // Match Ardia's Settings screen: segmented tonal cards, tinted rounded-square icon tiles,
+        // and a floating bottom Search Settings pill while retaining every native preference key.
+        setDivider(null)
+        setDividerHeight(0)
+        view.findViewById<RecyclerView>(preferenceR.id.recycler_view)?.apply {
+            clipToPadding = false
+            setPadding(paddingLeft, paddingTop, paddingRight, (12f * resources.displayMetrics.density).toInt())
+            addItemDecoration(ArfoxSegmentedPreferenceDecoration(requireContext()))
+        }
+        applyArfoxSettingsIconTiles(requireContext(), preferenceScreen)
+        val searchInProgress = arguments?.let { SettingsFragmentArgs.fromBundle(it).searchInProgress } ?: false
+        if (!searchInProgress) {
+            attachArfoxSettingsSearchPill(view) {
+                SettingsSearch.opened.record()
+                findNavController().navigate(R.id.action_settingsFragment_to_settingsSearchFragment)
+            }
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 profilerViewModel.isProfilerActive.collect { isActive ->
@@ -264,21 +280,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
         val suffix = nimbusValidation.settingsPunctuation
         val toolbarTitle = "$title$suffix"
 
-        val showSearch = !args.searchInProgress
-
-        if (showSearch) {
-            showToolbarWithIconButton(
-                title = toolbarTitle,
-                contentDescription = getString(R.string.settings_search_button_content_description),
-                iconResId = iconsR.drawable.mozac_ic_search_24,
-                onClick = {
-                    SettingsSearch.opened.record()
-                    findNavController().navigate(R.id.action_settingsFragment_to_settingsSearchFragment)
-                },
-            )
-        } else {
-            showToolbar(toolbarTitle)
-        }
+        // Search lives in the floating bottom pill (matching Ardia), keeping the top bar clean.
+        showToolbar(toolbarTitle)
 
         // Account UI state is updated as part of `onCreate`. To not do it twice in a row, we only
         // update it here if we're not going through the `onCreate->onStart->onResume` lifecycle chain.
@@ -353,6 +356,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
 
         setupPreferences(settings)
 
+        applyArfoxSettingsIconTiles(requireContext(), preferenceScreen)
         if (shouldUpdateAccountUIState) {
             accountUiView.updateAccountUIState(
                 requireContext(),

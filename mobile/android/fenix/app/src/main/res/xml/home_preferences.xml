@@ -7,7 +7,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <androidx.preference.Preference
         android:key="@string/pref_key_wallpapers"
-        android:title="@string/customize_wallpapers" />
+        android:title="@string/customize_wallpapers"
+        app:isPreferenceVisible="false" />
 
     <androidx.preference.SwitchPreferenceCompat
         android:key="@string/pref_key_show_top_sites"
@@ -17,7 +18,8 @@
         android:dependency="@string/pref_key_show_top_sites"
         android:layout="@layout/checkbox_left_sub_preference"
         android:key="@string/pref_key_enable_contile"
-        android:title="@string/customize_toggle_contile" />
+        android:title="@string/customize_toggle_contile"
+        app:isPreferenceVisible="false" />
 
     <androidx.preference.CheckBoxPreference
         android:dependency="@string/pref_key_show_top_sites"
@@ -26,8 +28,9 @@
         android:title="@string/top_sites_toggle_frequently_visited_sites" />
 
     <androidx.preference.SwitchPreferenceCompat
-      android:key="@string/pref_key_show_homepage_weather_widget"
-      android:title="@string/customize_toggle_weather" />
+        android:key="@string/pref_key_show_homepage_weather_widget"
+        android:title="@string/customize_toggle_weather"
+        app:isPreferenceVisible="false" />
 
     <androidx.preference.SwitchPreferenceCompat
         android:key="@string/pref_key_privacy_report"
@@ -39,7 +42,8 @@
 
     <androidx.preference.SwitchPreferenceCompat
         android:key="@string/pref_key_show_homepage_wrexham_widget"
-        android:title="@string/customize_toggle_wrexham_widget" />
+        android:title="@string/customize_toggle_wrexham_widget"
+        app:isPreferenceVisible="false" />
 
     <androidx.preference.SwitchPreferenceCompat
         android:key="@string/pref_key_customization_bookmarks"
@@ -51,13 +55,15 @@
 
     <androidx.preference.SwitchPreferenceCompat
         android:key="@string/pref_key_pocket_homescreen_recommendations"
-        android:title="@string/customize_toggle_pocket_3" />
+        android:title="@string/customize_toggle_pocket_3"
+        app:isPreferenceVisible="false" />
 
     <androidx.preference.CheckBoxPreference
         android:dependency="@string/pref_key_pocket_homescreen_recommendations"
         android:layout="@layout/checkbox_left_sub_preference"
         android:key="@string/pref_key_pocket_sponsored_stories"
-        android:title="@string/customize_toggle_pocket_sponsored" />
+        android:title="@string/customize_toggle_pocket_sponsored"
+        app:isPreferenceVisible="false" />
 
     <androidx.preference.PreferenceCategory
         android:layout="@layout/preference_cat_style"

@@ -105,13 +105,13 @@ class HomeSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
         }
 
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_pocket_homescreen_recommendations).apply {
-            isVisible = contentRecommendationsHelper.isContentRecommendationsFeatureEnabled(requireContext())
+            isVisible = false
             isChecked = fenixSettings.showPocketRecommendationsFeature
             onPreferenceChangeListener = createMetricPreferenceChangeListener("pocket")
         }
 
         requirePreference<CheckBoxPreference>(R.string.pref_key_pocket_sponsored_stories).apply {
-            isVisible = contentRecommendationsHelper.isPocketSponsoredStoriesFeatureEnabled(requireContext())
+            isVisible = false
             isChecked = fenixSettings.showPocketSponsoredStories
             onPreferenceChangeListener = Preference.OnPreferenceChangeListener { preference, newValue ->
                 val newBooleanValue = newValue as? Boolean ?: return@OnPreferenceChangeListener false
@@ -213,7 +213,7 @@ class HomeSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
 
     private fun setupWeatherPreference() {
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_homepage_weather_widget).apply {
-            isVisible = fenixSettings.enableHomepageWeatherWidget
+            isVisible = false
             isChecked = fenixSettings.showHomepageWeatherWidget
             onPreferenceChangeListener = createMetricPreferenceChangeListener("weather")
         }
@@ -221,6 +221,7 @@ class HomeSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
 
     private fun setupWrexhamWidgetPreference() {
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_homepage_wrexham_widget).apply {
+            isVisible = false
             isChecked = fenixSettings.showHomepageWrexhamWidget
             val metricListener = createMetricPreferenceChangeListener("wrexham_widget")
             onPreferenceChangeListener = Preference.OnPreferenceChangeListener { preference, newValue ->

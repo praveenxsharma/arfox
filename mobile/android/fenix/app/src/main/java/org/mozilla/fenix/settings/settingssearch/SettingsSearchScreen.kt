@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,22 +62,23 @@ fun SettingsSearchScreen(
 ) {
     val state by store.observeAsComposableState { it }
     Scaffold(
-        topBar = {
-            Column {
+        bottomBar = {
+            Column(
+                modifier = Modifier.fillMaxWidth().imePadding().navigationBarsPadding(),
+            ) {
+                HorizontalDivider()
                 SettingsSearchBar(
                     store = store,
                     onBackClick = onBackClick,
                     isSearchFocused = isSearchFocused,
                     onSearchFocusChange = onSearchFocusChange,
                 )
-                HorizontalDivider()
             }
         }
     ) { paddingValues ->
-        val topPadding =
-            remember(paddingValues) {
-                paddingValues.calculateTopPadding()
-            }
+        val contentModifier = remember(paddingValues) {
+            Modifier.padding(paddingValues).fillMaxSize()
+        }
 
         when (state) {
             is SettingsSearchState.Default -> {
@@ -83,20 +86,20 @@ fun SettingsSearchScreen(
                     RecentSearchesContent(
                         store = store,
                         onResultItemClick = onResultItemClick,
-                        modifier = Modifier.padding(top = topPadding).fillMaxSize(),
+                        modifier = contentModifier,
                     )
                 } else {
-                    SettingsSearchMessageContent(modifier = Modifier.padding(top = topPadding).fillMaxSize())
+                    SettingsSearchMessageContent(modifier = contentModifier)
                 }
             }
             is SettingsSearchState.NoSearchResults -> {
-                EmptySearchResultsView(modifier = Modifier.padding(top = topPadding).fillMaxSize())
+                EmptySearchResultsView(modifier = contentModifier)
             }
             is SettingsSearchState.SearchInProgress -> {
                 SearchResults(
                     store = store,
                     onResultItemClick = onResultItemClick,
-                    modifier = Modifier.padding(top = topPadding).fillMaxSize(),
+                    modifier = contentModifier,
                 )
             }
         }

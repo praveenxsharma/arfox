@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <string name="arfox_pref_category_appearance">Appearance</string>
+    <string name="arfox_pref_category_playback">Playback</string>
+    <string name="arfox_pref_category_performance">Performance</string>
+
+    <string name="arfox_pref_background_audio_title">Background audio playback</string>
+    <string name="arfox_pref_background_audio_summary">Keep video and audio playing when switching apps or locking the screen</string>
+
+    <string name="arfox_pref_perf_reduce_blur_title">Reduce CSS blur</string>
+    <string name="arfox_pref_perf_reduce_blur_summary">Disable expensive webpage backdrop blur filters on slower GPUs</string>
+
+    <string name="arfox_pref_perf_stop_gifs_title">Stop animated images</string>
+    <string name="arfox_pref_perf_stop_gifs_summary">Pause looping GIF and animated WebP images</string>
+
+    <string name="arfox_pref_perf_reduce_motion_title">Reduce animations</string>
+    <string name="arfox_pref_perf_reduce_motion_summary">Ask websites to minimize motion and transitions</string>
+
+    <string name="arfox_pref_perf_disable_webgl_title">Disable WebGL</string>
+    <string name="arfox_pref_perf_disable_webgl_summary">Turn off 3D graphics to save battery and memory</string>
+
+    <string name="arfox_pref_perf_cap_fps_title">Cap frame rate at 30 fps</string>
+    <string name="arfox_pref_perf_cap_fps_summary">Trade peak smoothness for lower battery and heat usage</string>
+
+    <string name="arfox_pref_perf_fission_off_title">Lower RAM mode</string>
+    <string name="arfox_pref_perf_fission_off_summary">Disable site isolation (Fission). Saves memory on low-RAM phones but reduces cross-site isolation; restart required.</string>
+    <string name="arfox_pref_restart_required_toast">Restart Arfox to apply this change</string>
+
+    <string name="arfox_menu_full_page_screenshot">Full-page screenshot</string>
+    <string name="arfox_screenshot_capturing">Capturing full page…</string>
+    <string name="arfox_screenshot_saved">Saved full-page screenshot</string>
+    <string name="arfox_screenshot_failed">Could not capture full page</string>
+    <string name="arfox_screenshot_share">Share</string>
+</resources>

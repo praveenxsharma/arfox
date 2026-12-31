@@ -4,52 +4,15 @@
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:key="@string/pref_key_customization_preference_screen" >
-    <androidx.preference.PreferenceCategory
-        android:layout="@layout/preference_cat_style"
-        android:title="@string/preferences_app_icon"
-        android:key="@string/pref_key_customization_category_app_icon"
-        app:allowDividerBelow="false"
-        app:iconSpaceReserved="false">
-        <org.mozilla.fenix.iconpicker.ui.AppIconPreference
-            android:key="@string/pref_key_app_icon" />
-    </androidx.preference.PreferenceCategory>
+    android:key="@string/pref_key_customization_preference_screen">
 
     <androidx.preference.PreferenceCategory
         android:layout="@layout/preference_cat_style"
-        android:title="@string/preferences_theme"
+        android:title="@string/arfox_pref_category_appearance"
         app:iconSpaceReserved="false">
-        <androidx.preference.Preference
-            android:layout="@layout/arfox_appearance_preview"
-            android:selectable="false"
+        <org.mozilla.fenix.settings.ArfoxAppearancePreference
+            android:key="arfox_appearance_picker"
             app:iconSpaceReserved="false" />
-
-        <org.mozilla.fenix.settings.RadioButtonPreference
-            android:defaultValue="@bool/underAPI28"
-            android:key="@string/pref_key_light_theme"
-            android:title="@string/preference_light_theme" />
-
-        <org.mozilla.fenix.settings.RadioButtonPreference
-            android:defaultValue="false"
-            android:key="@string/pref_key_dark_theme"
-            android:title="@string/preference_dark_theme" />
-
-        <org.mozilla.fenix.settings.RadioButtonPreference
-            android:defaultValue="false"
-            android:key="@string/pref_key_oled_theme"
-            android:title="@string/preference_oled_theme" />
-
-        <org.mozilla.fenix.settings.RadioButtonPreference
-            android:defaultValue="false"
-            android:key="@string/pref_key_auto_battery_theme"
-            android:title="@string/preference_auto_battery_theme"
-            app:isPreferenceVisible="@bool/underAPI28" />
-
-        <org.mozilla.fenix.settings.RadioButtonPreference
-            android:defaultValue="@bool/API28"
-            android:key="@string/pref_key_follow_device_theme"
-            android:title="@string/preference_follow_device_theme"
-            app:isPreferenceVisible="@bool/API28" />
     </androidx.preference.PreferenceCategory>
 
     <androidx.preference.PreferenceCategory
@@ -58,68 +21,30 @@
         android:key="@string/pref_key_customization_category_toolbar"
         app:iconSpaceReserved="false">
         <org.mozilla.fenix.settings.RadioButtonPreference
-            android:key="@string/pref_key_toolbar_top"
-            android:title="@string/preference_top_toolbar" />
-        <androidx.preference.Preference
-            android:key="@string/pref_key_homepage_search_location_header"
-            android:layout="@layout/preference_cat_style"
-            android:title="@string/preferences_homepage_search_location"
-            android:selectable="false"
-            app:isPreferenceVisible="false" />
-        <org.mozilla.fenix.settings.RadioButtonPreference
-            android:key="@string/pref_key_homepage_search_location_top"
-            android:title="@string/preference_homepage_search_location_top"
-            app:radioMarginStart="@dimen/top_bar_alignment_margin_start" />
-        <org.mozilla.fenix.settings.RadioButtonPreference
-            android:key="@string/pref_key_enable_homepage_searchbar2"
-            android:title="@string/preference_homepage_search_location_middle"
-            app:radioMarginStart="@dimen/top_bar_alignment_margin_start" />
-        <org.mozilla.fenix.settings.RadioButtonPreference
             android:key="@string/pref_key_toolbar_bottom"
             android:title="@string/preference_bottom_toolbar" />
+        <org.mozilla.fenix.settings.RadioButtonPreference
+            android:key="@string/pref_key_toolbar_top"
+            android:title="@string/preference_top_toolbar" />
     </androidx.preference.PreferenceCategory>
 
     <androidx.preference.PreferenceCategory
         android:layout="@layout/preference_cat_style"
-        android:title="@string/preferences_tab_strip"
+        android:title="@string/preferences_gestures"
         app:iconSpaceReserved="false">
         <androidx.preference.SwitchPreferenceCompat
-            android:key="@string/pref_key_tab_strip_show"
-            android:title="@string/preference_tab_strip_show" />
+            android:key="@string/pref_key_dynamic_toolbar"
+            android:title="@string/preference_gestures_dynamic_toolbar" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="@string/pref_key_swipe_toolbar_switch_tabs"
+            android:title="@string/preference_gestures_swipe_toolbar_switch_tabs_2" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="@string/pref_key_swipe_toolbar_show_tabs"
+            android:title="@string/preference_gestures_swipe_toolbar_show_tabs_2" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="@string/pref_key_website_pull_to_refresh"
+            android:title="@string/preference_gestures_website_pull_to_refresh" />
     </androidx.preference.PreferenceCategory>
-
-    <androidx.preference.PreferenceCategory
-      android:layout="@layout/preference_cat_style"
-      android:title="@string/preference_tab_strip_location_header"
-      android:key="@string/pref_key_tab_strip_location"
-      app:iconSpaceReserved="false">
-      <org.mozilla.fenix.settings.RadioButtonPreference
-        android:key="@string/pref_key_tab_bar_top"
-        android:title="@string/preference_top_tab_strip" />
-      <org.mozilla.fenix.settings.RadioButtonPreference
-        android:key="@string/pref_key_tab_bar_bottom"
-        android:title="@string/preference_bottom_tab_strip" />
-    </androidx.preference.PreferenceCategory>
-
-    <androidx.preference.PreferenceCategory
-        android:layout="@layout/preference_cat_style"
-        android:title="@string/preferences_toolbar_layout"
-        android:key="@string/pref_key_customization_category_toolbar_layout"
-        android:visible="false"
-        app:iconSpaceReserved="false">
-        <org.mozilla.fenix.settings.ToggleRadioButtonPreference
-            android:key="@string/pref_key_toolbar_expanded"
-            app:sharedPreferenceKey="pref_key_toolbar_expanded"
-            app:falseOptionTitle="@string/preference_simple_toolbar"
-            app:trueOptionTitle="@string/preference_expanded_toolbar" />
-    </androidx.preference.PreferenceCategory>
-
-    <!-- Toolbar shortcut picker -->
-    <androidx.preference.PreferenceCategory
-        android:key="@string/pref_key_customization_category_toolbar_shortcut"
-        android:layout="@layout/preference_cat_style"
-        android:title="@string/preferences_toolbar_shortcut"
-        app:iconSpaceReserved="false" />
 
     <androidx.preference.PreferenceCategory
         android:key="@string/pref_key_customization_category_menu"
@@ -133,24 +58,48 @@
 
     <androidx.preference.PreferenceCategory
         android:layout="@layout/preference_cat_style"
-        android:title="@string/preferences_gestures"
+        android:title="@string/arfox_pref_category_playback"
         app:iconSpaceReserved="false">
         <androidx.preference.SwitchPreferenceCompat
-            android:key="@string/pref_key_website_pull_to_refresh"
-            android:title="@string/preference_gestures_website_pull_to_refresh"
-            app:isPreferenceVisible="false" />
+            android:key="arfox_background_audio_enabled"
+            android:defaultValue="true"
+            android:title="@string/arfox_pref_background_audio_title"
+            android:summary="@string/arfox_pref_background_audio_summary" />
+    </androidx.preference.PreferenceCategory>
+
+    <androidx.preference.PreferenceCategory
+        android:layout="@layout/preference_cat_style"
+        android:title="@string/arfox_pref_category_performance"
+        app:iconSpaceReserved="false">
         <androidx.preference.SwitchPreferenceCompat
-            android:key="@string/pref_key_dynamic_toolbar"
-            android:title="@string/preference_gestures_dynamic_toolbar" />
+            android:key="arfox_perf_reduce_blur"
+            android:defaultValue="false"
+            android:title="@string/arfox_pref_perf_reduce_blur_title"
+            android:summary="@string/arfox_pref_perf_reduce_blur_summary" />
         <androidx.preference.SwitchPreferenceCompat
-            android:key="@string/pref_key_swipe_toolbar_switch_tabs"
-            android:title="@string/preference_gestures_swipe_toolbar_switch_tabs_2" />
+            android:key="arfox_perf_stop_animated_images"
+            android:defaultValue="false"
+            android:title="@string/arfox_pref_perf_stop_gifs_title"
+            android:summary="@string/arfox_pref_perf_stop_gifs_summary" />
         <androidx.preference.SwitchPreferenceCompat
-            android:key="@string/pref_key_swipe_toolbar_show_tabs"
-            android:title="@string/preference_gestures_swipe_toolbar_show_tabs_2" />
+            android:key="arfox_perf_reduce_motion"
+            android:defaultValue="false"
+            android:title="@string/arfox_pref_perf_reduce_motion_title"
+            android:summary="@string/arfox_pref_perf_reduce_motion_summary" />
         <androidx.preference.SwitchPreferenceCompat
-            android:key="@string/pref_key_shake_gesture_enabled"
-            android:title="@string/preferences_shake_to_summarize"
-            app:isPreferenceVisible="false" />
+            android:key="arfox_perf_disable_webgl"
+            android:defaultValue="false"
+            android:title="@string/arfox_pref_perf_disable_webgl_title"
+            android:summary="@string/arfox_pref_perf_disable_webgl_summary" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="arfox_perf_cap_frame_rate"
+            android:defaultValue="false"
+            android:title="@string/arfox_pref_perf_cap_fps_title"
+            android:summary="@string/arfox_pref_perf_cap_fps_summary" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="arfox_perf_fission_disabled"
+            android:defaultValue="false"
+            android:title="@string/arfox_pref_perf_fission_off_title"
+            android:summary="@string/arfox_pref_perf_fission_off_summary" />
     </androidx.preference.PreferenceCategory>
 </androidx.preference.PreferenceScreen>
