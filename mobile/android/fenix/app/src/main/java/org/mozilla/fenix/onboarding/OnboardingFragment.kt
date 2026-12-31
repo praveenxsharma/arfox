@@ -50,7 +50,10 @@ import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.openSetDefaultBrowserOption
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.nimbus.FxNimbus
+import mozilla.components.lib.state.ext.observeAsComposableState
+import org.mozilla.fenix.onboarding.view.ArfoxOnboardingScreen
 import org.mozilla.fenix.onboarding.view.ManagePrivacyPreferencesDialogFragment
+import org.mozilla.fenix.onboarding.view.isAccountAuthenticated
 import org.mozilla.fenix.onboarding.view.OnboardingPageUiData
 import org.mozilla.fenix.onboarding.view.OnboardingScreen
 import org.mozilla.fenix.onboarding.view.sequencePosition
@@ -155,10 +158,6 @@ class OnboardingFragment : Fragment() {
     @SuppressLint("SourceLockedOrientationActivity")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (pagesToDisplay.isEmpty()) {
-            // do not continue if there's no onboarding pages to display
-            onFinish(null)
-        }
 
         if (!isLargeScreenSize()) {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -236,6 +235,50 @@ class OnboardingFragment : Fragment() {
     @Composable
     @Suppress("LongMethod")
     private fun ScreenContent() {
+        val isSignedIn = requireComponents.backgroundServices.syncStore
+            .observeAsComposableState(::isAccountAuthenticated).value
+        val isDefaultBrowser = requireComponents.appStore
+            .observeAsComposableState { it.isDefaultBrowser }.value
+
+        ArfoxOnboardingScreen(
+            isDefaultBrowser = isDefaultBrowser,
+            isSignedIn = isSignedIn,
+            onSignInClick = {
+                findNavController()
+                    .nav(
+                        id = R.id.onboardingFragment,
+                        directions =
+                            OnboardingFragmentDirections.actionGlobalTurnOnSync(
+                                entrypoint = FenixFxAEntryPoint.NewUserOnboarding
+                            ),
+                    )
+            },
+            onPairScanClick = {
+                findNavController()
+                    .nav(
+                        id = R.id.onboardingFragment,
+                        directions =
+                            OnboardingFragmentDirections.actionGlobalPairFragment(
+                                entrypoint = FenixFxAEntryPoint.OnboardingPairing
+                            ),
+                    )
+            },
+            onSetDefaultBrowserClick = { promptToSetAsDefaultBrowser() },
+            onModeChanged = {
+                with(requireComponents.core) {
+                    engine.settings.preferredColorScheme = getPreferredColorScheme()
+                }
+            },
+            onComplete = {
+                requireComponents.settings.arfoxOnboardingCompleted = true
+                onFinish(null)
+            },
+        )
+    }
+
+    @Composable
+    @Suppress("LongMethod", "UnusedPrivateMember")
+    private fun LegacyNimbusScreenContent() {
         OnboardingScreen(
             pagesToDisplay = pagesToDisplay,
             initialPageIndex = requireComponents.settings.onboardingCurrentPageIndex,
