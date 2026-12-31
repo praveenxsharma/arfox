@@ -7,14 +7,18 @@ package org.mozilla.fenix.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import mozilla.components.compose.base.theme.AcornColors
 import mozilla.components.compose.base.theme.AcornGradientScheme
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.AcornTypography
+import mozilla.components.compose.base.theme.ArfoxThemeState
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.compose.base.theme.ardiaColorSchemeFor
 import mozilla.components.compose.base.theme.ardiaColorsFor
 import mozilla.components.compose.base.theme.ardiaGradientsFor
+import mozilla.components.compose.base.theme.arfoxCustomizedColorScheme
 import mozilla.components.compose.base.theme.layout.AcornLayout
 import mozilla.components.compose.base.theme.layout.AcornWindowSize
 
@@ -37,10 +41,23 @@ fun FirefoxTheme(
             Theme.Private -> TabGroupColorPalette.privatePalette
         }
 
+    val context = LocalContext.current
+    val accent = ArfoxThemeState.accent
+    val surfaceIntensity = ArfoxThemeState.surfaceIntensity
+    val colorScheme = remember(theme, accent, surfaceIntensity, context) {
+        arfoxCustomizedColorScheme(
+            base = ardiaColorSchemeFor(theme),
+            theme = theme,
+            accent = accent,
+            intensity = surfaceIntensity,
+            context = context,
+        )
+    }
+
     ProvideFirefoxTokens(tabGroupColors = tabGroupColors) {
         AcornTheme(
             colors = ardiaColorsFor(theme),
-            colorScheme = ardiaColorSchemeFor(theme),
+            colorScheme = colorScheme,
             gradients = ardiaGradientsFor(theme),
             content = content,
         )

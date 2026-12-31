@@ -72,6 +72,9 @@ import mozilla.components.service.merino.sports.GlobalMerinoSportsDependencyProv
 import mozilla.components.service.sync.autofill.GlobalAutofillDependencyProvider
 import mozilla.components.service.sync.logins.GlobalLoginsDependencyProvider
 import mozilla.components.service.sync.logins.LoginsApiException
+import mozilla.components.compose.base.theme.ArfoxAccentPreset
+import mozilla.components.compose.base.theme.ArfoxSurfaceIntensity
+import mozilla.components.compose.base.theme.ArfoxThemeState
 import mozilla.components.support.AppServicesInitializer
 import mozilla.components.support.AppServicesInitializer.Config as AppServicesConfig
 import mozilla.components.support.base.android.DefaultPowerManagerInfoProvider
@@ -873,6 +876,8 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
 
     private fun setDayNightTheme() {
         val settings = components.settings
+        ArfoxThemeState.accent = ArfoxAccentPreset.fromId(settings.arfoxAccentPreset)
+        ArfoxThemeState.surfaceIntensity = ArfoxSurfaceIntensity.fromId(settings.arfoxSurfaceIntensity)
         when {
             settings.shouldUseLightTheme -> {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
