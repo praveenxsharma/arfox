@@ -14,10 +14,12 @@ from build_provenance import (
     parse_badging,
     parse_manifest_sdk,
     parse_signers,
+    select_apk,
     select_debug_apk,
     verify_native_gecko,
     verify_apk,
     APK_OUTPUT_DIRECTORY,
+    apk_output_directory,
     public_artifact_url,
     read_downloads,
 )
@@ -188,6 +190,53 @@ class BuildProvenanceTest(unittest.TestCase):
                     verify((changed_badging, changed_manifest, changed_signer))
             with self.assertRaisesRegex(ValueError, "configured Mozilla"):
                 verify((badging, manifest, signer), target="36")
+
+    def test_release_apk_selection_non_debuggable_and_expected_signer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            release_out = root / apk_output_directory("release")
+            release_out.mkdir(parents=True)
+            arm64 = release_out / "fenix-arm64-v8a-release.apk"
+            armv7 = release_out / "fenix-armeabi-v7a-release.apk"
+            header64 = b"\x7fELF\x02\x01" + b"\x00" * 12 + (183).to_bytes(2, "little")
+            with zipfile.ZipFile(arm64, "w") as archive:
+                for library in ("libxul.so", "libmozglue.so"):
+                    archive.writestr(f"lib/arm64-v8a/{library}", header64)
+            armv7.touch()
+            self.assertEqual(select_apk(root, "arm64-v8a", build_type="release"), arm64)
+            self.assertEqual(select_apk(root, "armeabi-v7a", build_type="release"), armv7)
+
+            badging = (
+                "package: name='com.overengineer.arfox' versionCode='8' versionName='0.2.4'\n"
+                "minSdkVersion:'26'\ntargetSdkVersion:'37'\nnative-code: 'arm64-v8a'\n"
+            )
+            manifest = (
+                "      E: uses-sdk (line=12)\n"
+                "        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=26\n"
+                "        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=37\n"
+            )
+            signer = "Verifies\nNumber of signers: 1\nV2 Signer: certificate SHA-256 digest: " + SHA + "\n"
+
+            def verify_rel(b_out, expected_signer=SHA):
+                def tools(*args):
+                    if args[2] == "badging":
+                        return b_out
+                    if args[2] == "xmltree":
+                        return manifest
+                    return signer
+                with patch("build_provenance.command", side_effect=tools):
+                    return verify_apk(
+                        arm64, root, root, "arm64-v8a", "26", "37",
+                        build_type="release", expected_signer_sha256=expected_signer,
+                    )
+
+            record = verify_rel(badging)
+            self.assertFalse(record["debuggable"])
+            self.assertEqual(record["signer_certificate_sha256"], [SHA])
+            with self.assertRaisesRegex(ValueError, "must not be debuggable"):
+                verify_rel(badging + "application-debuggable\n")
+            with self.assertRaisesRegex(ValueError, "expected release key"):
+                verify_rel(badging, expected_signer="c" * 64)
 
     def test_actual_zip_members_not_config_name_identify_native_abi(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -58,8 +58,13 @@ class CheckpointTests(unittest.TestCase):
                     verify_checkpoint(pending, final)
         stable = manifest()
         stable["kind"] = "stable-candidate"
-        with self.assertRaisesRegex(ValueError, "Only pinned-debug"):
+        with self.assertRaisesRegex(ValueError, "Only pinned-debug or pinned-release"):
             verify_checkpoint(stable, stable)
+        release_pending = manifest()
+        release_pending["kind"] = "pinned-release"
+        verify_checkpoint(release_pending, copy.deepcopy(release_pending))
+        with self.assertRaisesRegex(ValueError, "source identities differ"):
+            verify_checkpoint(manifest(), release_pending)
 
     def test_every_apk_record_difference_is_rejected(self):
         for key, changed in (

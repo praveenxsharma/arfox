@@ -22,8 +22,8 @@ def verify_checkpoint(pending, final):
     for record in (pending, final):
         if not isinstance(record, dict) or not all(key in record for key in IDENTITY_KEYS):
             raise ValueError("Missing or invalid checkpoint source identity")
-        if record["kind"] != "pinned-debug":
-            raise ValueError("Only pinned-debug manifests can use the pre-test checkpoint")
+        if record["kind"] not in ("pinned-debug", "pinned-release"):
+            raise ValueError("Only pinned-debug or pinned-release manifests can use the pre-test checkpoint")
         files = record.get("files")
         if (
             not isinstance(files, list) or len(files) != 1

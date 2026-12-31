@@ -26,6 +26,7 @@ POST_ASSEMBLY_TIMEOUTS = {
     "Verify build identity and generate APK provenance": 5,
     "Upload APK": 5,
     "Upload reviewed stable overlay candidate": 5,
+    "Clean up release signing keystore": 1,
 }
 
 
@@ -52,7 +53,7 @@ class WorkflowTimeoutTests(unittest.TestCase):
 
     def test_every_post_assembly_step_is_explicitly_bounded(self):
         names = list(self.steps)
-        build = names.index("Build Fenix debug APK")
+        build = names.index("Build Fenix APK")
         self.assertEqual(list(POST_ASSEMBLY_TIMEOUTS), names[build + 1 :])
         for name, limit in POST_ASSEMBLY_TIMEOUTS.items():
             with self.subTest(step=name):
@@ -99,6 +100,12 @@ class WorkflowTimeoutTests(unittest.TestCase):
             ["env.ARFOX_STABLE_RUN == 'true' && matrix.abi == 'arm64-v8a'"],
             re.findall(r"^        if: (.+)$", self.steps["Upload reviewed stable overlay candidate"], re.M),
         )
+        self.assertEqual(
+            ["always()"],
+            re.findall(r"^        if: (.+)$", self.steps["Clean up release signing keystore"], re.M),
+        )
+        self.assertIn("ARFOX_STORE_FILE_BASE64", self.steps["Prepare release signing keystore"])
+        self.assertIn("Partial release signing secrets", self.steps["Prepare release signing keystore"])
         for name, body in self.steps.items():
             with self.subTest(step=name):
                 self.assertNotRegex(body, r"(?m)^        (?:continue-on-error|background):")

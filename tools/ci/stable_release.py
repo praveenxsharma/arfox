@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import urllib.request
@@ -58,9 +59,12 @@ def main():
         timeout=60,
     )
     sha = resolve_tag(result.stdout, tag)
+    build_type = os.environ.get("ARFOX_BUILD_TYPE", "debug")
+    if build_type not in ("debug", "release"):
+        raise ValueError(f"Unsupported ARFOX_BUILD_TYPE: {build_type}")
     with args.github_env.open("a", encoding="utf-8") as stream:
         stream.write(f"ARFOX_STABLE_VERSION={version}\nARFOX_STABLE_TAG={tag}\nARFOX_TARGET_SHA={sha}\n")
-        stream.write(f"ARFOX_APK_ARTIFACT_NAME=fenix-debug-stable-{version}\n")
+        stream.write(f"ARFOX_APK_ARTIFACT_NAME=fenix-{build_type}-stable-{version}\n")
     print(f"Mozilla Android stable {version}, {tag}, immutable commit {sha}")
 
 

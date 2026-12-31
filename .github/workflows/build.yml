@@ -11,6 +11,11 @@ on:
         type: choice
         options: [stable, pinned]
         default: stable
+      build_type:
+        description: Build optimized signed release APK (default) or debug APK
+        type: choice
+        options: [release, debug]
+        default: release
       expected_version:
         description: Optional exact version guard for stable-mode dispatch
         type: string
@@ -28,7 +33,8 @@ env:
   ARFOX_OVERLAY_BASE: 1d566c853d13bc359b833886e31de753c657e107
   MOZILLA_CENTRAL_REV: 1d566c853d13bc359b833886e31de753c657e107
   ARFOX_STABLE_RUN: "false"
-  ARFOX_APK_ARTIFACT_NAME: fenix-debug-apk
+  ARFOX_BUILD_TYPE: ${{ inputs.build_type || 'release' }}
+  ARFOX_APK_ARTIFACT_NAME: fenix-${{ inputs.build_type || 'release' }}-apk
 
 jobs:
   build:
@@ -122,13 +128,58 @@ jobs:
           ./mach artifact install --no-tests
           ./mach build pre-export export
 
-      - name: Build Fenix debug APK
+      - name: Prepare release signing keystore
+        env:
+          ARFOX_STORE_FILE_BASE64: ${{ secrets.ARFOX_STORE_FILE_BASE64 }}
+          ARFOX_STORE_PASSWORD: ${{ secrets.ARFOX_STORE_PASSWORD }}
+          ARFOX_KEY_ALIAS: ${{ secrets.ARFOX_KEY_ALIAS }}
+          ARFOX_KEY_PASSWORD: ${{ secrets.ARFOX_KEY_PASSWORD }}
+          ARFOX_SIGNER_PIN: ${{ vars.ARFOX_EXPECTED_SIGNER_SHA256 || '899285e9eb2d1f08a8bee83feae408ca9457354c5199e22cfb70ee5411d7eb6a' }}
+        run: |
+          present=0
+          [ -n "$ARFOX_STORE_FILE_BASE64" ] && present=$((present + 1))
+          [ -n "$ARFOX_STORE_PASSWORD" ] && present=$((present + 1))
+          [ -n "$ARFOX_KEY_ALIAS" ] && present=$((present + 1))
+          [ -n "$ARFOX_KEY_PASSWORD" ] && present=$((present + 1))
+          if [ "$present" -eq 0 ]; then
+            echo "::warning::Release signing secrets not configured; falling back to Gradle debug signing."
+            exit 0
+          fi
+          if [ "$present" -ne 4 ]; then
+            echo "::error::Partial release signing secrets configured ($present/4). Set ARFOX_STORE_FILE_BASE64, ARFOX_STORE_PASSWORD, ARFOX_KEY_ALIAS, and ARFOX_KEY_PASSWORD."
+            exit 1
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/arfox-release.jks"
+          printf '%s' "$ARFOX_STORE_FILE_BASE64" | tr -d '[:space:]' | base64 -d > "$keystore"
+          chmod 600 "$keystore"
+          echo "ARFOX_STORE_FILE=$keystore" >> "$GITHUB_ENV"
+          echo "ARFOX_EXPECTED_SIGNER_SHA256=$ARFOX_SIGNER_PIN" >> "$GITHUB_ENV"
+          echo "Release signing keystore prepared at runner temp path."
+
+      - name: Build Fenix APK
         working-directory: mozilla-central
         env:
-          # Standard GitHub runners have ~7 GB RAM; upstream gradle.properties uses -Xmx7g.
-          MOZ_GRADLE_MAX_HEAP: 3g
-          GRADLE_FLAGS: -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2
-        run: ./mach gradle fenix:assembleDebug
+          ARFOX_STORE_PASSWORD: ${{ secrets.ARFOX_STORE_PASSWORD }}
+          ARFOX_KEY_ALIAS: ${{ secrets.ARFOX_KEY_ALIAS }}
+          ARFOX_KEY_PASSWORD: ${{ secrets.ARFOX_KEY_PASSWORD }}
+        run: |
+          # Scale Gradle/Kotlin heap to runner RAM (16 GB on public ubuntu-latest, ~7 GB on private).
+          mem_kb=$(awk '/MemTotal:/ { print $2 }' /proc/meminfo)
+          if [ "${mem_kb:-0}" -ge 12000000 ]; then
+            export MOZ_GRADLE_MAX_HEAP=6g
+            export GRADLE_FLAGS="-Pkotlin.daemon.jvmargs=-Xmx4g --max-workers=4"
+          else
+            export MOZ_GRADLE_MAX_HEAP=4g
+            export GRADLE_FLAGS="-Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2"
+          fi
+          if [ "$ARFOX_BUILD_TYPE" = "release" ]; then
+            task="fenix:assembleRelease"
+          else
+            task="fenix:assembleDebug"
+          fi
+          echo "Building $task for $ARFOX_EXPECTED_ABI (RAM=${mem_kb:-unknown} kB, heap=$MOZ_GRADLE_MAX_HEAP, flags=$GRADLE_FLAGS)"
+          ./mach gradle "$task"
 
       # Preserve the already-built pinned APK before a runner interruption in the hard test gate.
       # This short-lived diagnostic artifact is intentionally not the canonical test-passed artifact.
@@ -278,3 +329,8 @@ jobs:
           name: arfox-stable-overlay-patch
           path: arfox-overlay-on-stable.patch
           if-no-files-found: error
+
+      - name: Clean up release signing keystore
+        timeout-minutes: 1
+        if: always()
+        run: rm -f "$RUNNER_TEMP/arfox-release.jks"
