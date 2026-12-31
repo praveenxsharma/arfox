@@ -4,13 +4,12 @@
 
 package mozilla.components.compose.browser.toolbar.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +18,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -27,10 +27,11 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.progressbar.AnimatedProgressBar
 import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.ArdiaTokens
+import mozilla.components.compose.base.theme.ArfoxMotion
 import mozilla.components.compose.base.theme.acornPrivateColorScheme
 import mozilla.components.compose.base.theme.privateColorPalette
 import mozilla.components.compose.browser.toolbar.ActionContainer
@@ -48,9 +49,6 @@ import mozilla.components.compose.browser.toolbar.store.ToolbarGravity.Bottom
 import mozilla.components.compose.browser.toolbar.store.ToolbarGravity.Top
 import mozilla.components.compose.browser.toolbar.utils.DisplayToolbarDataProvider
 import mozilla.components.compose.browser.toolbar.utils.DisplayToolbarPreviewModel
-
-private const val NO_TOOLBAR_PADDING_DP = 0
-private const val TOOLBAR_PADDING_DP = 8
 
 @Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod", "CognitiveComplexMethod")
 @Composable
@@ -75,107 +73,108 @@ internal fun FullDisplayToolbar(
     browserActionsEndModifier: Modifier = Modifier,
 ) {
     val horizontalPadding = currentWindowAdaptiveInfoV2().windowSizeClass.browserChromebarHorizontalPadding()
+    val pillColor =
+        if (backgroundColor == MaterialTheme.colorScheme.surface) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            backgroundColor
+        }
 
-    Surface(color = backgroundColor) {
-        Box(modifier = modifier.semantics { testTagsAsResourceId = true }) {
-            Row(
-                modifier = Modifier.padding(horizontal = horizontalPadding),
-                verticalAlignment = Alignment.CenterVertically,
+    Surface(color = Color.Transparent) {
+        Box(
+            modifier = modifier
+                .padding(horizontal = horizontalPadding + 10.dp, vertical = 8.dp)
+                .semantics { testTagsAsResourceId = true },
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = pillColor,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.clip(CircleShape),
             ) {
-                if (browserActionsStart.isNotEmpty()) {
-                    BrowserActionsColorScheme(browserActionsColor) {
-                        ActionContainer(
-                            actions = browserActionsStart,
-                            onInteraction = onInteraction,
-                            modifier = browserActionsStartModifier,
-                        )
-                    }
-                }
+                Box {
+                    Row(
+                        modifier = Modifier.height(52.dp).padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (browserActionsStart.isNotEmpty()) {
+                            BrowserActionsColorScheme(browserActionsColor) {
+                                ActionContainer(
+                                    actions = browserActionsStart,
+                                    onInteraction = onInteraction,
+                                    modifier = browserActionsStartModifier,
+                                )
+                            }
+                        }
 
-                Row(
-                    modifier =
-                        Modifier.padding(
-                                start =
-                                    when (browserActionsStart.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
-                                    },
-                                top = TOOLBAR_PADDING_DP.dp,
-                                end =
-                                    when (browserActionsEnd.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
-                                    },
-                                bottom =
-                                    when (gravity) {
-                                        Top -> TOOLBAR_PADDING_DP
-                                        Bottom ->
-                                            if (browserActionsEnd.isEmpty()) NO_TOOLBAR_PADDING_DP
-                                            else TOOLBAR_PADDING_DP
-                                    }.dp,
+                        Row(
+                            modifier =
+                                Modifier.padding(
+                                        start = if (browserActionsStart.isEmpty() && pageActionsStart.isEmpty()) 12.dp else 0.dp,
+                                        end = if (browserActionsEnd.isEmpty() && pageActionsEnd.isEmpty()) 12.dp else 0.dp,
+                                    )
+                                    .height(48.dp)
+                                    .weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (pageActionsStart.isNotEmpty()) {
+                                ActionContainer(
+                                    actions = pageActionsStart,
+                                    onInteraction = onInteraction,
+                                    modifier = pageActionsStartModifier,
+                                )
+                            }
+
+                            Origin(
+                                hint = pageOrigin.hint,
+                                modifier = Modifier.height(48.dp).weight(1f).testTag(ADDRESSBAR_URL_BOX).then(originModifier),
+                                url = pageOrigin.url,
+                                title = pageOrigin.title,
+                                textGravity = pageOrigin.textGravity,
+                                contextualMenuOptions = pageOrigin.contextualMenuOptions,
+                                onClick = pageOrigin.onClick,
+                                onLongClick = pageOrigin.onLongClick,
+                                onInteraction = onInteraction,
                             )
-                            .height(48.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shape = RoundedCornerShape(ArdiaTokens.Corners.field),
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                                shape = RoundedCornerShape(ArdiaTokens.Corners.field),
-                            )
-                            .padding(
-                                start =
-                                    when (pageActionsStart.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
-                                    },
-                                top = NO_TOOLBAR_PADDING_DP.dp,
-                                end =
-                                    when (pageActionsEnd.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
-                                    },
-                                bottom = NO_TOOLBAR_PADDING_DP.dp,
-                            )
-                            .weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (pageActionsStart.isNotEmpty()) {
-                        ActionContainer(
-                            actions = pageActionsStart,
-                            onInteraction = onInteraction,
-                            modifier = pageActionsStartModifier,
-                        )
+
+                            if (pageActionsEnd.isNotEmpty()) {
+                                ActionContainer(
+                                    actions = pageActionsEnd,
+                                    onInteraction = onInteraction,
+                                    modifier = pageActionsEndModifier,
+                                )
+                            }
+                        }
+
+                        if (browserActionsEnd.isNotEmpty()) {
+                            BrowserActionsColorScheme(browserActionsColor) {
+                                ActionContainer(
+                                    actions = browserActionsEnd,
+                                    onInteraction = onInteraction,
+                                    modifier = browserActionsEndModifier,
+                                )
+                            }
+                        }
                     }
 
-                    Origin(
-                        hint = pageOrigin.hint,
-                        modifier = Modifier.height(56.dp).weight(1f).testTag(ADDRESSBAR_URL_BOX).then(originModifier),
-                        url = pageOrigin.url,
-                        title = pageOrigin.title,
-                        textGravity = pageOrigin.textGravity,
-                        contextualMenuOptions = pageOrigin.contextualMenuOptions,
-                        onClick = pageOrigin.onClick,
-                        onLongClick = pageOrigin.onLongClick,
-                        onInteraction = onInteraction,
-                    )
-
-                    if (pageActionsEnd.isNotEmpty()) {
-                        ActionContainer(
-                            actions = pageActionsEnd,
-                            onInteraction = onInteraction,
-                            modifier = pageActionsEndModifier,
-                        )
-                    }
-                }
-
-                if (browserActionsEnd.isNotEmpty()) {
-                    BrowserActionsColorScheme(browserActionsColor) {
-                        ActionContainer(
-                            actions = browserActionsEnd,
-                            onInteraction = onInteraction,
-                            modifier = browserActionsEndModifier,
+                    if (progressBarConfig != null) {
+                        val accent = MaterialTheme.colorScheme.primary
+                        AnimatedProgressBar(
+                            progress = progressBarConfig.progress,
+                            color = progressBarConfig.color ?: listOf(accent.copy(alpha = 0.55f), accent),
+                            trackColor = Color.Transparent,
+                            strokeWidth = 2.dp,
+                            glowRadius = null,
+                            strokeCap = StrokeCap.Round,
+                            progressAnimSpec = ArfoxMotion.progressIntSpring,
+                            modifier =
+                                Modifier.semantics {
+                                        testTag = ADDRESSBAR_PROGRESSBAR
+                                    }
+                                    .padding(horizontal = 24.dp)
+                                    .height(2.dp)
+                                    .align(Alignment.BottomCenter),
                         )
                     }
                 }
@@ -192,24 +191,6 @@ internal fun FullDisplayToolbar(
                                 }
                             ),
                     color = outlineColor,
-                )
-            }
-
-            if (progressBarConfig != null) {
-                AnimatedProgressBar(
-                    progress = progressBarConfig.progress,
-                    color = progressBarConfig.color,
-                    trackColor = Color.Transparent,
-                    modifier =
-                        Modifier.semantics {
-                                testTag = ADDRESSBAR_PROGRESSBAR
-                            }
-                            .align(
-                                when (gravity) {
-                                    Top -> Alignment.BottomCenter
-                                    Bottom -> Alignment.TopCenter
-                                }
-                            ),
                 )
             }
         }

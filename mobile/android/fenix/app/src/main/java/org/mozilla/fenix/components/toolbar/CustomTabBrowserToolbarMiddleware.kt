@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.toolbar
 
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -227,16 +228,66 @@ class CustomTabBrowserToolbarMiddleware(
                         surface = SURFACE_CUSTOM_TAB,
                     )
                 )
-                val customTab = customTab
-                customTab
-                    ?.config
-                    ?.actionButtonConfig
-                    ?.pendingIntent
-                    ?.send(
-                        uiContext,
-                        CUSTOM_BUTTON_CLICK_RETURN_CODE,
-                        Intent(null, customTab.content.url.toUri()),
+                val safeCustomTab = customTab ?: return
+                val buttonConfig = safeCustomTab.config.actionButtonConfig
+                val pendingIntent = buttonConfig?.pendingIntent
+                val payload = Intent(null, safeCustomTab.content.url.toUri())
+                var dispatched = false
+                if (pendingIntent != null) {
+                    try {
+                        val options =
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                                ActivityOptions.makeBasic()
+                                    .setPendingIntentBackgroundActivityStartMode(
+                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS,
+                                    )
+                                    .toBundle()
+                            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                @Suppress("DEPRECATION")
+                                ActivityOptions.makeBasic()
+                                    .setPendingIntentBackgroundActivityStartMode(
+                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                                    )
+                                    .toBundle()
+                            } else {
+                                null
+                            }
+                        if (options != null) {
+                            pendingIntent.send(
+                                uiContext,
+                                CUSTOM_BUTTON_CLICK_RETURN_CODE,
+                                payload,
+                                null,
+                                null,
+                                null,
+                                options,
+                            )
+                        } else {
+                            pendingIntent.send(uiContext, CUSTOM_BUTTON_CLICK_RETURN_CODE, payload)
+                        }
+                        dispatched = true
+                    } catch (_: Throwable) {
+                        // Fall through to native Share sheet if the calling app's PendingIntent is canceled/blocked.
+                    }
+                }
+                if (!dispatched && buttonConfig?.description?.contains("share", ignoreCase = true) == true) {
+                    val tabContent = safeCustomTab.content
+                    navController.nav(
+                        R.id.externalAppBrowserFragment,
+                        NavGraphDirections.actionGlobalShareFragment(
+                            sessionId = customTabId,
+                            data =
+                                arrayOf(
+                                    ShareData(
+                                        url = tabContent.url,
+                                        title = tabContent.title,
+                                        private = tabContent.private,
+                                    )
+                                ),
+                            showPage = true,
+                        ),
                     )
+                }
             }
 
             is ShareClicked -> {
@@ -248,7 +299,8 @@ class CustomTabBrowserToolbarMiddleware(
                     )
                 )
                 val tabContent = customTab?.content ?: return
-                navController.navigate(
+                navController.nav(
+                    R.id.externalAppBrowserFragment,
                     NavGraphDirections.actionGlobalShareFragment(
                         sessionId = customTabId,
                         data =
@@ -260,7 +312,7 @@ class CustomTabBrowserToolbarMiddleware(
                                 )
                             ),
                         showPage = true,
-                    )
+                    ),
                 )
             }
 
