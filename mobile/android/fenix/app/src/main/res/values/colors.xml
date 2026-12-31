@@ -218,8 +218,8 @@
     <color name="protections_dashboard_gradient_end_private">@color/novaOrange70</color>
 
     <!-- Colors for the gradient wallpaper -->
-    <color name="wallpaper_gradient_start">#FFF7EAE8</color>
-    <color name="wallpaper_gradient_end">#FFF8F3F4</color>
+    <color name="wallpaper_gradient_start">#FFF6EEDC</color>
+    <color name="wallpaper_gradient_end">#FFEFE4CC</color>
     <color name="homepage_tab_edge_to_edge_toolbar_background">#00000000</color>
     <color name="homepage_tab_edge_to_edge_toolbar_outline">#00000000</color>
     <color name="homepage_tab_edge_to_edge_private_toolbar_outline">#564A75</color>
@@ -237,6 +237,8 @@
 
     <!-- Prompt colors -->
     <color name="mozac_feat_prompt_cancel_save_dialog_text_color" tools:ignore="UnusedResources">@color/photonViolet70A80</color>
+    <!-- ARFOX Mystical Western About accent (terracotta in light theme). -->
+    <color name="arfox_about_accent">#FFB9502E</color>
 
     <!-- Reader View colors -->
     <color name="mozac_feature_readerview_text_color" tools:ignore="UnusedResources">@color/fx_mobile_on_surface</color>

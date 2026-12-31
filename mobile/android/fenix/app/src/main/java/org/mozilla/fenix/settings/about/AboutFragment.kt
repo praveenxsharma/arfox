@@ -28,7 +28,6 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
-import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.settings.about.AboutItemType.LICENSING_INFO
 import org.mozilla.fenix.settings.about.AboutItemType.PRIVACY_NOTICE
 import org.mozilla.fenix.settings.about.AboutItemType.RIGHTS
@@ -160,20 +159,23 @@ class AboutFragment(private val toastHandler: ToastHandler = DefaultToastHandler
                         )
                 val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo).toString()
                 val maybeFenixVcsHash = if (BuildConfig.VCS_HASH.isNotBlank()) ", ${BuildConfig.VCS_HASH}" else ""
-                val maybeGecko = getString(R.string.gecko_view_abbreviation)
-                val geckoVersion = GeckoViewBuildConfig.MOZ_APP_VERSION + "-" + GeckoViewBuildConfig.MOZ_APP_BUILDID
+                val basedOnFirefox =
+                    getString(
+                        R.string.arfox_about_based_on_firefox,
+                        GeckoViewBuildConfig.MOZ_APP_VERSION,
+                        GeckoViewBuildConfig.MOZ_APP_BUILDID,
+                    )
                 val appServicesAbbreviation = getString(R.string.app_services_abbreviation)
                 val appServicesVersion = mozilla.components.Build.APPLICATION_SERVICES_VERSION
                 val operatingSystemAbbrevation = "OS"
                 val operatingSystemVersion = "Android ${Build.VERSION.RELEASE}"
 
                 String.format(
-                    "%s (Build #%s)%s\n%s: %s\n%s: %s\n%s: %s",
+                    "%s (Build #%s)%s\n%s\n%s: %s\n%s: %s",
                     packageInfo.versionName,
                     versionCode,
                     maybeFenixVcsHash,
-                    maybeGecko,
-                    geckoVersion,
+                    basedOnFirefox,
                     appServicesAbbreviation,
                     appServicesVersion,
                     operatingSystemAbbrevation,
@@ -184,7 +186,12 @@ class AboutFragment(private val toastHandler: ToastHandler = DefaultToastHandler
             }
 
         val content = getString(R.string.arfox_about_content, appName)
-        val buildDate = BuildConfig.BUILD_DATE
+        val buildDate =
+            if (BuildConfig.BUILD_DATE.contains('T')) {
+                BuildConfig.BUILD_DATE.replace("T", " · ").take(19)
+            } else {
+                BuildConfig.BUILD_DATE
+            }
 
         binding.aboutText.text = aboutText
         binding.aboutContent.text = content
@@ -192,21 +199,19 @@ class AboutFragment(private val toastHandler: ToastHandler = DefaultToastHandler
     }
 
     private fun populateAboutList(): List<AboutPageItem> {
-        val context = requireContext()
-
         return listOf(
             AboutPageItem(
                 AboutItem.ExternalLink(
                     WHATS_NEW,
-                    SupportUtils.WHATS_NEW_URL,
+                    ARFOX_DOCS_WHATS_NEW_URL,
                 ),
-                // Note: Fenix only has release notes for 'Release' versions, NOT 'Beta' & 'Nightly'.
-                getString(R.string.about_whats_new, getString(R.string.firefox)),
+                // Point to ARFOX repository docs rather than upstream Firefox release notes.
+                getString(R.string.about_whats_new, appName),
             ),
             AboutPageItem(
                 AboutItem.ExternalLink(
                     SUPPORT,
-                    SupportUtils.getSumoURLForTopic(context, SupportUtils.SumoTopic.HELP),
+                    ARFOX_DOCS_SUPPORT_URL,
                 ),
                 getString(R.string.about_support),
             ),
@@ -217,14 +222,14 @@ class AboutFragment(private val toastHandler: ToastHandler = DefaultToastHandler
             AboutPageItem(
                 AboutItem.ExternalLink(
                     PRIVACY_NOTICE,
-                    SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE),
+                    ARFOX_DOCS_PRIVACY_URL,
                 ),
                 getString(R.string.about_privacy_notice),
             ),
             AboutPageItem(
                 AboutItem.ExternalLink(
                     RIGHTS,
-                    SupportUtils.getSumoURLForTopic(context, SupportUtils.SumoTopic.YOUR_RIGHTS),
+                    ARFOX_DOCS_RIGHTS_URL,
                 ),
                 getString(R.string.about_know_your_rights),
             ),
@@ -280,6 +285,11 @@ class AboutFragment(private val toastHandler: ToastHandler = DefaultToastHandler
 
     companion object {
         private const val ABOUT_LICENSE_URL = "about:license"
+        private const val ARFOX_DOCS_BASE = "https://github.com/over-engineer-org/arfox/blob/main/docs"
+        private const val ARFOX_DOCS_WHATS_NEW_URL = "$ARFOX_DOCS_BASE/whats-new.md"
+        private const val ARFOX_DOCS_SUPPORT_URL = "$ARFOX_DOCS_BASE/support.md"
+        private const val ARFOX_DOCS_PRIVACY_URL = "$ARFOX_DOCS_BASE/privacy.md"
+        private const val ARFOX_DOCS_RIGHTS_URL = "$ARFOX_DOCS_BASE/your-rights.md"
     }
 
     /** Helper functions for handling Toast messages. */

@@ -33,6 +33,9 @@ apply from: 'benchmark.gradle'
 
 def isAppBundle = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
 
+def arfoxVersionCode = 8
+def arfoxVersionName = "0.2.4"
+
 android {
     project.maybeConfigForJetpackBenchmark(it)
     if (project.hasProperty("testBuildType")) {
@@ -48,11 +51,12 @@ android {
             arg("room.schemaLocation", "$projectDir/schemas".toString())
         }
 
-        applicationId "org.mozilla"
+        applicationId "com.overengineer.arfox"
         minSdk config.minSdkVersion
         targetSdk config.targetSdkVersion
-        versionCode 1
-        versionName Config.generateDebugVersionName()
+        // ARFOX owns its version independently from Firefox/GeckoView milestones.
+        versionCode arfoxVersionCode
+        versionName arfoxVersionName
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments clearPackageData: 'true'
@@ -79,6 +83,28 @@ android {
         buildConfigField "boolean", "IS_BENCHMARK_BUILD", "false"
     }
 
+    signingConfigs {
+        def arfoxPropsFile = new File(System.getProperty("user.home"), ".android/arfox-signing.properties")
+        def arfoxProps = new Properties()
+        if (arfoxPropsFile.exists()) {
+            arfoxPropsFile.withInputStream { arfoxProps.load(it) }
+        }
+        def arfoxStoreFile = System.getenv("ARFOX_STORE_FILE") ?: arfoxProps.getProperty("storeFile")
+        def arfoxStorePassword = System.getenv("ARFOX_STORE_PASSWORD") ?: arfoxProps.getProperty("storePassword")
+        def arfoxKeyAlias = System.getenv("ARFOX_KEY_ALIAS") ?: arfoxProps.getProperty("keyAlias")
+        def arfoxKeyPassword = System.getenv("ARFOX_KEY_PASSWORD") ?: arfoxProps.getProperty("keyPassword")
+        if (arfoxStoreFile && arfoxStorePassword && arfoxKeyAlias && arfoxKeyPassword && file(arfoxStoreFile).exists()) {
+            arfoxRelease {
+                storeFile file(arfoxStoreFile)
+                storePassword arfoxStorePassword
+                keyAlias arfoxKeyAlias
+                keyPassword arfoxKeyPassword
+            }
+        }
+    }
+
+    def arfoxSigningConfig = signingConfigs.findByName("arfoxRelease") ?: signingConfigs.debug
+
     def releaseTemplate = {
         // We allow disabling optimization by passing `-PdisableOptimization` to gradle. This is used
         // in automation for UI testing non-debug builds.
@@ -94,11 +120,10 @@ android {
             buildConfigField("String", "VCS_HASH", "\"" + gradle.mozconfig.source_repo.MOZ_SOURCE_STAMP + "\"")
         }
 
-	    // If building locally, just use debug signing. In official automation builds, the
-	    // files are signed using a separate service and not within gradle.
-	    // Also skip during buildconfig linting, and skip if the `disableDebugSigning` Gradle property is set.
+        // Use persistent ARFOX release signing when configured locally or via CI env vars.
+        // Skip during buildconfig linting or when debug signing is explicitly disabled.
         if (!project.hasProperty("disableDebugSigning") && !gradle.hasProperty("localProperties.disableDebugSigning") && !gradle.mozconfig.substs.MOZ_AUTOMATION && System.getenv("MOZ_BUILD_CONFIG_LINT") != "1") {
-            signingConfig = signingConfigs.debug
+            signingConfig = arfoxSigningConfig
         }
 
         if (gradle.hasProperty("localProperties.debuggable") ||
@@ -111,12 +136,12 @@ android {
         debug {
             shrinkResources = false
             minifyEnabled = false
-            applicationIdSuffix ".fenix.debug"
+            signingConfig = arfoxSigningConfig
             resValue "bool", "IS_DEBUG", "true"
             pseudoLocalesEnabled = true
         }
         nightly releaseTemplate >> {
-            applicationIdSuffix ".fenix"
+            applicationIdSuffix ".nightly"
             buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
             def deepLinkSchemeValue = "fenix-nightly"
             buildConfigField "String", "DEEP_LINK_SCHEME", "\"$deepLinkSchemeValue\""
@@ -126,35 +151,18 @@ android {
         }
         beta releaseTemplate >> {
             buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
-            applicationIdSuffix ".firefox_beta"
+            applicationIdSuffix ".beta"
             def deepLinkSchemeValue = "fenix-beta"
             buildConfigField "String", "DEEP_LINK_SCHEME", "\"$deepLinkSchemeValue\""
             manifestPlaceholders.putAll([
-                    // This release type is meant to replace Firefox (Beta channel) and therefore needs to inherit
-                    // its sharedUserId for all eternity. See:
-                    // https://searchfox.org/mozilla-esr68/search?q=moz_android_shared_id&case=false&regexp=false&path=
-                    // Shipping an app update without sharedUserId can have
-                    // fatal consequences. For example see:
-                    //  - https://issuetracker.google.com/issues/36924841
-                    //  - https://issuetracker.google.com/issues/36905922
-                    "sharedUserId": "org.mozilla.firefox.sharedID",
                     "deepLinkScheme": deepLinkSchemeValue,
             ])
         }
         release releaseTemplate >> {
             buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
-            applicationIdSuffix ".firefox"
             def deepLinkSchemeValue = "fenix"
             buildConfigField "String", "DEEP_LINK_SCHEME", "\"$deepLinkSchemeValue\""
             manifestPlaceholders.putAll([
-                    // This release type is meant to replace Firefox (Release channel) and therefore needs to inherit
-                    // its sharedUserId for all eternity. See:
-                    // https://searchfox.org/mozilla-esr68/search?q=moz_android_shared_id&case=false&regexp=false&path=
-                    // Shipping an app update without sharedUserId can have
-                    // fatal consequences. For example see:
-                    //  - https://issuetracker.google.com/issues/36924841
-                    //  - https://issuetracker.google.com/issues/36905922
-                    "sharedUserId": "org.mozilla.firefox.sharedID",
                     "deepLinkScheme": deepLinkSchemeValue,
             ])
         }
@@ -162,7 +170,7 @@ android {
             initWith buildTypes.nightly
             shrinkResources = false
             minifyEnabled = false
-            applicationIdSuffix ".fenix"
+            applicationIdSuffix ".nightly"
             signingConfig = signingConfigs.debug
             debuggable false
             buildConfigField "boolean", "IS_BENCHMARK_BUILD", "true"
@@ -294,22 +302,17 @@ androidComponents {
         // object so we could read the flag directly; onVariants only gives us the build type name, so
         // we gate on the names instead.
         if (buildType in ['nightly', 'beta', 'release', 'benchmark']) {
-            // The Google Play Store does not allow multiple APKs for the same app that all have the
-            // same version code. Therefore we need to have different version codes for our ARM and x86
-            // builds.
+            // Use ARFOX's own version instead of Config.releaseVersionName / Fennec version codes;
+            // the underlying Firefox/GeckoView version is displayed separately in About.
             def versionName = buildType == 'nightly' ?
-                    "${Config.nightlyVersionName(project)}" :
-                    "${Config.releaseVersionName(project)}"
+                    "${arfoxVersionName}-nightly" :
+                    (buildType == 'beta' ? "${arfoxVersionName}-beta" : arfoxVersionName)
             project.logger.debug("versionName override: $versionName")
 
             variant.outputs.each { output ->
-                // We use the same version code generator, that we inherited from Fennec, across all channels - even on
-                // channels that never shipped a Fennec build.
-                def abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier ?: "universal"
-                def versionCodeOverride = Config.generateFennecVersionCode(abi)
-                project.logger.debug("versionCode for $abi = $versionCodeOverride")
+                project.logger.debug("versionCode = $arfoxVersionCode")
                 output.versionName.set(versionName)
-                output.versionCode.set(versionCodeOverride)
+                output.versionCode.set(arfoxVersionCode)
             }
         } else if (gradle.hasProperty("localProperties.branchBuild.fenix.version")) {
             def versionName = gradle.getProperty("localProperties.branchBuild.fenix.version")

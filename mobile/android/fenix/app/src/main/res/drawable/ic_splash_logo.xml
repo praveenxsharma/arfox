@@ -2,17 +2,69 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<!-- Keep the original ARFOX monogram compact inside the system's masked icon area. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
     <path
-        android:pathData="M40.5,66.5 L54,41 L67.5,66.5 M46,58 L59.5,58"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="@color/fx_mobile_on_surface"
-        android:strokeWidth="3.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:pathData="M48,144 A96,96 0 1,0 240,144 A96,96 0 1,0 48,144 Z"
+        android:fillColor="#140D1C" />
+    <path
+        android:pathData="M54,144 A90,90 0 1,0 234,144 A90,90 0 1,0 54,144 Z"
+        android:strokeColor="#8CE8AE5C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M64.82,115.76 A1.6,1.6 0 1,0 68.02,115.76 A1.6,1.6 0 1,0 64.82,115.76 Z"
+        android:fillColor="#B2F4E7CC" />
+    <path
+        android:pathData="M95.05,76.37 A1.6,1.6 0 1,0 98.25,76.37 A1.6,1.6 0 1,0 95.05,76.37 Z"
+        android:fillColor="#B2F4E7CC" />
+    <path
+        android:pathData="M205.64,90.93 A1.6,1.6 0 1,0 208.84,90.93 A1.6,1.6 0 1,0 205.64,90.93 Z"
+        android:fillColor="#B2F4E7CC" />
+    <path
+        android:pathData="M224.65,136.8 A1.6,1.6 0 1,0 227.85,136.8 A1.6,1.6 0 1,0 224.65,136.8 Z"
+        android:fillColor="#B2F4E7CC" />
+    <path
+        android:pathData="M144 88 L156.95 121.57 L192.5 116 L169.9 144 L192.5 172 L156.95 166.43 L144 200 L131.05 166.43 L95.5 172 L118.1 144 L95.5 116 L131.05 121.57 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="144" android:startY="88" android:endX="144" android:endY="200">
+                <item android:offset="0" android:color="#F4C275" />
+                <item android:offset="1" android:color="#D9923F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M135.6,88 A8.4,8.4 0 1,0 152.4,88 A8.4,8.4 0 1,0 135.6,88 Z"
+        android:fillColor="#E8AE5C" />
+    <path
+        android:pathData="M184.1,116 A8.4,8.4 0 1,0 200.9,116 A8.4,8.4 0 1,0 184.1,116 Z"
+        android:fillColor="#E8AE5C" />
+    <path
+        android:pathData="M184.1,172 A8.4,8.4 0 1,0 200.9,172 A8.4,8.4 0 1,0 184.1,172 Z"
+        android:fillColor="#E8AE5C" />
+    <path
+        android:pathData="M135.6,200 A8.4,8.4 0 1,0 152.4,200 A8.4,8.4 0 1,0 135.6,200 Z"
+        android:fillColor="#E8AE5C" />
+    <path
+        android:pathData="M87.1,172 A8.4,8.4 0 1,0 103.9,172 A8.4,8.4 0 1,0 87.1,172 Z"
+        android:fillColor="#E8AE5C" />
+    <path
+        android:pathData="M87.1,116 A8.4,8.4 0 1,0 103.9,116 A8.4,8.4 0 1,0 87.1,116 Z"
+        android:fillColor="#E8AE5C" />
+    <path
+        android:pathData="M122.65,144 A21.35,21.35 0 1,0 165.35,144 A21.35,21.35 0 1,0 122.65,144 Z"
+        android:fillColor="#140D1C" />
+    <path
+        android:pathData="M125.64,144 A18.36,18.36 0 1,0 162.36,144 A18.36,18.36 0 1,0 125.64,144 Z"
+        android:strokeColor="#C8553D"
+        android:strokeWidth="1.96" />
+    <path
+        android:pathData="M142.33 130.36 A14.35 14.35 0 1 0 154.49 153.23 A12.95 12.95 0 1 1 142.33 130.36 Z"
+        android:fillColor="#F4E7CC" />
+    <path
+        android:pathData="M155.55 129.3 Q155.55 135.25 161.5 135.25 Q155.55 135.25 155.55 141.2 Q155.55 135.25 149.6 135.25 Q155.55 135.25 155.55 129.3 Z"
+        android:fillColor="#3FD0C0" />
 </vector>

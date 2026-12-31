@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <path
+        android:pathData="M12,80 A68,68 0 1,0 148,80 A68,68 0 1,0 12,80 Z"
+        android:fillColor="#F1E6D0" />
+    <path
+        android:pathData="M42 128 a38 5 0 1 0 76 0 a38 5 0 1 0 -76 0 Z"
+        android:fillColor="#E2D2B2" />
+    <path
+        android:pathData="M53 76 L107 76 A7 7 0 0 1 114 83 L114 117 A7 7 0 0 1 107 124 L53 124 A7 7 0 0 1 46 117 L46 83 A7 7 0 0 1 53 76 Z"
+        android:fillColor="#FBF5E8" />
+    <path
+        android:pathData="M62 84 L62 84 A1.5 1.5 0 0 1 63.5 85.5 L63.5 116.5 A1.5 1.5 0 0 1 62 118 L62 118 A1.5 1.5 0 0 1 60.5 116.5 L60.5 85.5 A1.5 1.5 0 0 1 62 84 Z"
+        android:fillColor="#D8C3A0" />
+    <path
+        android:pathData="M80 84 L80 84 A1.5 1.5 0 0 1 81.5 85.5 L81.5 116.5 A1.5 1.5 0 0 1 80 118 L80 118 A1.5 1.5 0 0 1 78.5 116.5 L78.5 85.5 A1.5 1.5 0 0 1 80 84 Z"
+        android:fillColor="#D8C3A0" />
+    <path
+        android:pathData="M98 84 L98 84 A1.5 1.5 0 0 1 99.5 85.5 L99.5 116.5 A1.5 1.5 0 0 1 98 118 L98 118 A1.5 1.5 0 0 1 96.5 116.5 L96.5 85.5 A1.5 1.5 0 0 1 98 84 Z"
+        android:fillColor="#D8C3A0" />
+    <path
+        android:pathData="M47 70 L113 70 A5 5 0 0 1 118 75 L118 77 A5 5 0 0 1 113 82 L47 82 A5 5 0 0 1 42 77 L42 75 A5 5 0 0 1 47 70 Z"
+        android:fillColor="#D8C3A0" />
+    <path
+        android:pathData="M76,26 H84 A3,3 0 0,1 87,29 V47 A3,3 0 0,1 84,50 H76 A3,3 0 0,1 73,47 V29 A3,3 0 0,1 76,26 Z"
+        android:fillColor="#B9502E" />
+    <path
+        android:pathData="M60 48 L100 48 L80 70 Z"
+        android:fillColor="#B9502E" />
+    <path
+        android:pathData="M80 92.5 L81.6 97.23 L86.5 96.25 L83.2 100 L86.5 103.75 L81.6 102.77 L80 107.5 L78.4 102.77 L73.5 103.75 L76.8 100 L73.5 96.25 L78.4 97.23 Z"
+        android:fillColor="#B9502E" />
+    <path
+        android:pathData="M28 39 Q28 44 33 44 Q28 44 28 49 Q28 44 23 44 Q28 44 28 39 Z"
+        android:fillColor="#B9502E" />
+    <path
+        android:pathData="M134 50 Q134 54 138 54 Q134 54 134 58 Q134 54 130 54 Q134 54 134 50 Z"
+        android:fillColor="#1F9C90" />
+    <path
+        android:pathData="M124 119 Q124 122 127 122 Q124 122 124 125 Q124 122 121 122 Q124 122 124 119 Z"
+        android:fillColor="#B9502E" />
+    <path
+        android:pathData="M38.4,112 A1.6,1.6 0 1,0 41.6,112 A1.6,1.6 0 1,0 38.4,112 Z"
+        android:fillColor="#1F9C90" />
+</vector>

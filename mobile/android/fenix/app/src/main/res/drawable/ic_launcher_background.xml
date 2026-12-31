@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="108">
+                <item android:offset="0" android:color="#1B1230" />
+                <item android:offset="0.55" android:color="#4A2548" />
+                <item android:offset="0.86" android:color="#A64A3C" />
+                <item android:offset="1" android:color="#D9803F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="54" android:gradientRadius="46">
+                <item android:offset="0" android:color="#4CE8AE5C" />
+                <item android:offset="1" android:color="#00E8AE5C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M13.1,16 A0.9,0.9 0 1,0 14.9,16 A0.9,0.9 0 1,0 13.1,16 Z"
+        android:fillColor="#CCF4E7CC" />
+    <path
+        android:pathData="M29.4,8 A0.6,0.6 0 1,0 30.6,8 A0.6,0.6 0 1,0 29.4,8 Z"
+        android:fillColor="#99F4E7CC" />
+    <path
+        android:pathData="M83.2,12 A0.8,0.8 0 1,0 84.8,12 A0.8,0.8 0 1,0 83.2,12 Z"
+        android:fillColor="#B2F4E7CC" />
+    <path
+        android:pathData="M95.4,26 A0.6,0.6 0 1,0 96.6,26 A0.6,0.6 0 1,0 95.4,26 Z"
+        android:fillColor="#99F4E7CC" />
+    <path
+        android:pathData="M9.4,42 A0.6,0.6 0 1,0 10.6,42 A0.6,0.6 0 1,0 9.4,42 Z"
+        android:fillColor="#80F4E7CC" />
+    <path
+        android:pathData="M99.3,50 A0.7,0.7 0 1,0 100.7,50 A0.7,0.7 0 1,0 99.3,50 Z"
+        android:fillColor="#80F4E7CC" />
+    <path
+        android:pathData="M0 86 L10 86 L12 91 L28 91 L30 95 L48 95 L50 90 L64 90 L66 94 L82 94 L84 86 L96 86 L98 91 L108 91 L108 108 L0 108 Z"
+        android:fillColor="#E0140D1C" />
+</vector>

@@ -1083,8 +1083,8 @@ private fun RootEmptyContent(
     showSignIn: Boolean,
 ) {
     Image(
-        painter = painterResource(R.drawable.ic_kit_bookmarks_empty_state),
-        modifier = Modifier.width(204.dp).height(182.dp),
+        painter = painterResource(R.drawable.ic_arfox_empty_bookmarks),
+        modifier = Modifier.size(160.dp),
         contentDescription = null,
     )
 

@@ -19,32 +19,46 @@
 
         <ImageView
             android:id="@+id/wordmark"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/about_header_fenix_logo_height"
-            android:layout_marginStart="@dimen/about_header_icon_margin_start_end"
-            android:layout_marginTop="@dimen/about_header_icon_margin_top"
-            android:layout_marginEnd="@dimen/about_header_icon_margin_start_end"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginTop="28dp"
             android:contentDescription="@string/app_name"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_splash_logo"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintWidth_percent="0.75" />
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/about_brand_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="serif"
+            android:letterSpacing="0.12"
+            android:text="@string/app_name"
+            android:textColor="@color/arfox_about_accent"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/wordmark" />
 
         <TextView
             android:id="@+id/about_content"
             style="@style/Header16TextStyle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/about_header_title_margin_top"
-            android:paddingStart="@dimen/about_header_title_padding_start_end"
-            android:paddingEnd="@dimen/about_header_title_padding_start_end"
+            android:fontFamily="sans-serif"
+            android:lineSpacingExtra="4dp"
             android:textAlignment="center"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="14sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/wordmark"
-            app:layout_constraintWidth_percent="0.8"
+            app:layout_constraintTop_toBottomOf="@id/about_brand_title"
+            app:layout_constraintWidth_percent="0.88"
             tools:text="@string/about_content" />
 
         <TextView
@@ -53,28 +67,34 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/about_header_build_info_margin_top"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="5dp"
             android:textAlignment="center"
             android:textIsSelectable="true"
+            android:textSize="12.5sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/about_content"
-            app:layout_constraintWidth_percent="0.8"
-            tools:text="1.0.x (Build #x), 0d7383fd2\nAC: 1.0.0, 96ae23b628\nGV: 69.x-x\nAS: 1.0.0\nOS: Android 15" />
+            app:layout_constraintWidth_percent="0.90"
+            tools:text="0.1.0 (Build #2)\nBased on Firefox 164.0a1 (20261229223508)\nAS: 164.20261215050319\nOS: Android 17" />
 
         <TextView
             android:id="@+id/build_date"
             style="@style/AboutHeaderContentText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:fontFamily="monospace"
             android:paddingTop="@dimen/about_header_build_date_padding_top"
             android:paddingBottom="@dimen/about_header_build_date_padding_bottom"
             android:textAlignment="center"
+            android:textColor="?android:attr/textColorSecondary"
             android:textIsSelectable="true"
+            android:textSize="11.5sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/about_text"
-            app:layout_constraintWidth_percent="0.8"
-            tools:text="Monday 1/2 @ 5:00 PM" />
+            app:layout_constraintWidth_percent="0.90"
+            tools:text="2026-12-29 · 22:35" />
 
         <Space
             android:id="@+id/space"
@@ -100,6 +120,8 @@
             android:id="@+id/about_list"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
             android:nestedScrollingEnabled="false"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintBottom_toBottomOf="parent"

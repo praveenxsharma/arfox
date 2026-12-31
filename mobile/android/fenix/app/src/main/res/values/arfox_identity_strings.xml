@@ -5,4 +5,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- %1$s is the application name. This identifies the independent fork and its upstream sources. -->
     <string name="arfox_about_content" tools:ignore="BrandUsage">%1$s is an independent browser based on Firefox for Android. It is not an official Mozilla or Ardia product.</string>
+    <!-- %1$s is the upstream Firefox version (e.g. 164.0a1); %2$s is the GeckoView build ID. -->
+    <string name="arfox_about_based_on_firefox" tools:ignore="BrandUsage">Based on Firefox %1$s (%2$s)</string>
+    <!-- Neutral section header replacing upstream Firefox Suggest label in the awesomebar. -->
+    <string name="arfox_suggest_header">Suggestions</string>
 </resources>
