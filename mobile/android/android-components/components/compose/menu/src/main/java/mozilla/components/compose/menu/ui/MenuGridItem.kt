@@ -64,10 +64,12 @@ internal fun MenuGridItem(
     rowIndex: Int = 0,
     allowFullTitle: Boolean = false,
 ) {
-    val description = contentDescription?.value
     val primaryTile = LocalArfoxPrimaryActions.current && showContainer && title != null
+    val shortLabel = if (primaryTile && index != null) LocalArfoxPrimaryActionLabels.current.getOrNull(index) else null
+    val displayTitle = if (shortLabel != null) Text.String(shortLabel) else title
+    val description = contentDescription?.value ?: if (shortLabel != null) title?.value else null
     val backgroundColor = when {
-        primaryTile && state == MenuItemState.DISABLED -> MaterialTheme.colorScheme.surfaceVariant
+        primaryTile && state == MenuItemState.DISABLED -> MaterialTheme.colorScheme.surfaceContainerHigh
         primaryTile -> MaterialTheme.colorScheme.secondaryContainer
         showContainer -> menuItemSurfaceColor()
         else -> Color.Transparent
@@ -77,7 +79,7 @@ internal fun MenuGridItem(
         modifier
             .then(
                 when {
-                    primaryTile -> Modifier.heightIn(min = 72.dp)
+                    primaryTile -> Modifier.heightIn(min = 60.dp)
                     allowFullTitle -> Modifier.heightIn(min = 48.dp)
                     else -> Modifier
                 },
@@ -115,7 +117,7 @@ internal fun MenuGridItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = if (title != null) Arrangement.Top else Arrangement.Center,
     ) {
-        MenuGridItemContent(title, icon, state, allowFullTitle = allowFullTitle)
+        MenuGridItemContent(displayTitle, icon, state, allowFullTitle = allowFullTitle, singleLine = primaryTile)
     }
 }
 

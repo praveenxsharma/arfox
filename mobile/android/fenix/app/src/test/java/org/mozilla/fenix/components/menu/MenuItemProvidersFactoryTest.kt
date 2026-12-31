@@ -152,11 +152,13 @@ class MenuItemProvidersFactoryTest {
                 val factory = createFactory(accessPoint = accessPoint, target = target, appStore = AppStore(AppState(mode = mode)))
                 val registry = MenuItemsRegistry(arfoxMenuLayout(original, browser), factory::buildProviderFor)
                 val provider = registry[FenixMenuItem.Settings]
-                val shown = MenuBuilder(registry).currentMenuStructure.single { it.id == ARFOX_MENU_SETTINGS }
+                val shown = MenuBuilder(registry).currentMenuStructure.single {
+                    it.id == BrowserMenuConfiguration.LIBRARY_GROUP_ID || it.id == ARFOX_MENU_SETTINGS
+                }
 
                 assertTrue(provider is SettingsMenuItemProvider)
                 assertTrue(shown is MenuItemsGroup.Row)
-                assertEquals(provider.itemsFlow.value, shown.items)
+                assertEquals(provider.itemsFlow.value.single(), shown.items.last())
                 assertEquals(1, registry.providers.values.count { it.handles(MenuAction.Navigate.Settings) })
 
                 val menu = FakeMenuHost()

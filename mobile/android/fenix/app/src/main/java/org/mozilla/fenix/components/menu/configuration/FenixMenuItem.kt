@@ -31,6 +31,9 @@ sealed class FenixMenuItem(val id: String, val isTopLevelOnly: Boolean = false) 
     /** Fixed entry copying the current page link to the Android clipboard. */
     data object ArfoxCopyLink : FenixMenuItem("arfox_copy_link")
 
+    /** Captures a full-page scrolling PNG screenshot using GeckoView captureFullPage. */
+    data object ArfoxFullPageScreenshot : FenixMenuItem("arfox_full_page_screenshot", isTopLevelOnly = true)
+
     /** A menu item allowing to customize the reader view. */
     data object CustomizeReaderView : FenixMenuItem("customize_reader_view")
 

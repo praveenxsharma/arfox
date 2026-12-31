@@ -2,10 +2,17 @@
 <resources>
     <!-- Primary page action for copying the current web address. -->
     <string name="arfox_menu_copy_link">Copy link</string>
+    <!-- Concise single-word primary tile labels matching Ardia's menu sheet. -->
+    <string name="arfox_menu_tile_reader">Reader</string>
+    <string name="arfox_menu_tile_find">Find</string>
+    <string name="arfox_menu_tile_share">Share</string>
+    <string name="arfox_menu_tile_copy">Copy</string>
+    <!-- Accessibility label for the scrolled-down compact URL pill that expands the bottom dock. -->
+    <string name="arfox_scrolled_pill_description">Show toolbar for %1$s</string>
     <!-- Opens the app-wide browser preferences, not settings for the current website. -->
     <string name="arfox_menu_browser_settings">Browser settings</string>
     <!-- The ARFOX layout pins these controls; the native editor still stores other choices. -->
-    <string name="arfox_customize_menu_fixed_controls">ARFOX keeps page controls, Reader view, Copy link, Share, Find in page, Browser settings and Extensions fixed. Moving or hiding their original sections does not move these controls. Other sections can still be customized. Preview shows the browser layout.</string>
+    <string name="arfox_customize_menu_fixed_controls">ARFOX keeps page controls, Reader view, Find in page, Share, Copy link, Extensions and Browser settings fixed. Moving or hiding their original sections does not move these controls. Other sections can still be customized. Preview shows the browser layout.</string>
     <string name="arfox_edit_menu_fixed_controls">Find in page and Extensions stay in fixed positions in ARFOX, even if you reorder or hide them here. Changes to the other tools still apply. Preview shows the browser layout.</string>
     <!-- Explicit collapse control for the expanded More page menu. -->
     <string name="arfox_menu_show_less">Show less</string>

@@ -14,21 +14,26 @@ import org.mozilla.fenix.components.menu.configuration.MenuSectionConfiguration
 
 internal const val ARFOX_MENU_NAV = "arfox_header_navigation"
 internal const val ARFOX_MENU_ACTIONS = "arfox_primary_page_actions"
-internal const val ARFOX_MENU_FIND = "arfox_find"
 internal const val ARFOX_MENU_SETTINGS = "arfox_browser_settings"
 internal const val ARFOX_MENU_EXTENSIONS = "arfox_extensions"
 
 /**
  * Main ARFOX menu geometry, composed from the same native providers. The source
- * customization remains intact; only its presentation at the actual access point is reorganized.
+ * customization remains intact; only its presentation at the actual access point is reorganized
+ * to match Ardia: sticky nav capsule, 4 primary tiles, segmented action rows, then library + Settings.
  */
 internal fun arfoxMenuLayout(
     original: List<MenuSectionConfiguration>,
     browser: Boolean,
 ): List<MenuSectionConfiguration> {
-    val tiles = listOf(FenixMenuItem.ArfoxReaderView, FenixMenuItem.ArfoxCopyLink, FenixMenuItem.Share)
+    val tiles = listOf(
+        FenixMenuItem.ArfoxReaderView,
+        FenixMenuItem.FindInPage,
+        FenixMenuItem.Share,
+        FenixMenuItem.ArfoxCopyLink,
+    )
     val nav = listOf(FenixMenuItem.Back, FenixMenuItem.Forward, FenixMenuItem.Bookmark, FenixMenuItem.Refresh)
-    val relocated = (tiles + FenixMenuItem.FindInPage + FenixMenuItem.Settings + nav + FenixMenuItem.Extensions).toSet()
+    val relocated = (tiles + FenixMenuItem.Settings + nav + FenixMenuItem.Extensions).toSet()
 
     // The fork can configure IP protection both in More and in its native standalone section.
     // Prefer the standalone section if shown, then any visible top-level occurrence, otherwise
@@ -58,37 +63,60 @@ internal fun arfoxMenuLayout(
         else -> item
     }
 
-    // Keep native feature controls and user ordering below the fixed page actions and global Settings row.
-    // Promotional content may stay accessible farther down rather than occupying the action header.
+    // Keep native feature controls and user ordering in segmented full-width list rows (never a
+    // mid-menu 2x2 grid). Library and Settings sit together at the bottom like Ardia's menu sheet.
     val cleaned = original.mapNotNull { section ->
         val items = section.items.mapNotNull { retain(it, section) }
-        if (items.isEmpty()) null else section.copy(items = items, isSticky = false, isFirstScrollingSection = false)
+        if (items.isEmpty()) {
+            null
+        } else {
+            section.copy(
+                presentationMode = MenuPresentationMode.Row,
+                items = items,
+                isSticky = false,
+                isFirstScrollingSection = false,
+            )
+        }
     }
-    val (promos, lower) = cleaned.partition {
+    val (promos, nonPromos) = cleaned.partition {
         it.items.all { item -> item == FenixMenuItem.DefaultBrowserBanner || item == FenixMenuItem.CustomizeMenuBanner }
+    }
+    val (librarySections, middleSections) = nonPromos.partition {
+        it.id == BrowserMenuConfiguration.LIBRARY_GROUP_ID
     }
     val extensions = MenuSectionConfiguration(
         id = ARFOX_MENU_EXTENSIONS,
         presentationMode = MenuPresentationMode.Row,
-        items = listOf(FenixMenuItem.Extensions),
+        items = if (browser) {
+            listOf(FenixMenuItem.ArfoxFullPageScreenshot, FenixMenuItem.Extensions)
+        } else {
+            listOf(FenixMenuItem.Extensions)
+        },
     )
     val primary = MenuSectionConfiguration(
         id = ARFOX_MENU_ACTIONS,
         presentationMode = MenuPresentationMode.Grid,
         items = tiles,
     )
-    val find = MenuSectionConfiguration(
-        id = ARFOX_MENU_FIND,
-        presentationMode = MenuPresentationMode.Row,
-        items = listOf(FenixMenuItem.FindInPage),
-    )
-    // Global browser settings is not a site action: keep it reachable even without a selected page.
-    // Reuse the native Settings provider and remove old occurrences (including any stale customization).
-    val settings = MenuSectionConfiguration(
-        id = ARFOX_MENU_SETTINGS,
-        presentationMode = MenuPresentationMode.Row,
-        items = listOf(FenixMenuItem.Settings),
-    )
+    // Combine Library destinations and global Settings into one cohesive bottom segmented card group.
+    // If the user hid the Library section, Settings still remains pinned as its own row.
+    val bottomLibraryAndSettings = if (librarySections.isNotEmpty()) {
+        librarySections.mapIndexed { index, section ->
+            if (index == librarySections.lastIndex) {
+                section.copy(presentationMode = MenuPresentationMode.Row, items = section.items + FenixMenuItem.Settings)
+            } else {
+                section
+            }
+        }
+    } else {
+        listOf(
+            MenuSectionConfiguration(
+                id = ARFOX_MENU_SETTINGS,
+                presentationMode = MenuPresentationMode.Row,
+                items = listOf(FenixMenuItem.Settings),
+            )
+        )
+    }
     val top = if (browser) listOf(
         MenuSectionConfiguration(
             id = ARFOX_MENU_NAV,
@@ -99,7 +127,7 @@ internal fun arfoxMenuLayout(
         )
     ) else emptyList()
 
-    return top + primary + find + settings + lower + extensions + promos
+    return top + primary + middleSections + extensions + bottomLibraryAndSettings + promos
 }
 
 /** Preview shows the same pinned browser layout, without targeting any open tab. */

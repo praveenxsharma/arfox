@@ -177,6 +177,13 @@ class MenuItemProvidersFactory(
                     applicationScope = applicationScope,
                 )
 
+            FenixMenuItem.ArfoxFullPageScreenshot ->
+                ArfoxFullPageScreenshotItemProvider(
+                    target = target,
+                    browserStore = browserStore,
+                    scope = menuViewScope,
+                )
+
             FenixMenuItem.FindInPage ->
                 FindInPageMenuItemProvider(
                     appStore = appStore,

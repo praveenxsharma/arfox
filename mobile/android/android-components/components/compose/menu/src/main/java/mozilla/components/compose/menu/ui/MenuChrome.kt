@@ -18,10 +18,13 @@ internal val LocalFloatingMenuChrome = staticCompositionLocalOf { false }
 /** Scope primary-action tile paint to the explicitly named group. */
 internal val LocalArfoxPrimaryActions = staticCompositionLocalOf { false }
 
+/** Optional single-word display labels matching Ardia's four primary tiles while preserving full accessibility labels. */
+internal val LocalArfoxPrimaryActionLabels = staticCompositionLocalOf<List<String>> { emptyList() }
+
 @Composable
 internal fun menuItemSurfaceColor(): Color =
     when {
-        LocalFloatingMenuChrome.current -> Color.Transparent
+        LocalFloatingMenuChrome.current -> MaterialTheme.colorScheme.surfaceContainerHigh
         LocalLayeredMenuChrome.current -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> MaterialTheme.colorScheme.surfaceBright
     }

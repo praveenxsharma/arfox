@@ -68,16 +68,13 @@ internal fun MenuListItemBadge(
         Text(
             text = badge.text.value,
             color = badge.state.contentColor,
-            style = AcornTheme.typography.headline8,
+            style = AcornTheme.typography.caption,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
             modifier =
                 Modifier.clip(shape = MaterialTheme.shapes.extraLarge)
                     .background(badge.state.badgeContainerColor)
-                    .padding(
-                        horizontal = AcornTheme.layout.space.static200,
-                        vertical = AcornTheme.layout.space.static100,
-                    )
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
                     .then(if (hideFromAccessibility) Modifier.clearAndSetSemantics {} else Modifier),
         )
     }
@@ -229,9 +226,9 @@ internal fun getListItemShape(
 ): Shape {
     if (LocalLayeredMenuChrome.current) {
         return when {
-            totalItems == 1 -> RoundedCornerShape(18.dp)
-            itemIndex == 0 -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-            itemIndex == totalItems - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+            totalItems == 1 -> RoundedCornerShape(20.dp)
+            itemIndex == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+            itemIndex == totalItems - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
             else -> RoundedCornerShape(4.dp)
         }
     }

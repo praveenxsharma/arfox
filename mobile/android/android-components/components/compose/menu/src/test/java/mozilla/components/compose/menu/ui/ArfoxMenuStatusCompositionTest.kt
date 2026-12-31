@@ -47,8 +47,8 @@ class ArfoxMenuStatusCompositionTest {
                     gradients = ardiaGradientsFor(theme),
                 ) {
                     val colors = MaterialTheme.colorScheme
-                    // Exercise the actual plate paint used in both compositor and tint-only
-                    // menus, including the strongest sheen above high-contrast backgrounds.
+                    // Exercise the actual opaque tonal plate paint used in both normal and private
+                    // menus without relying on fake translucent haze or glossy sheen.
                     val palette = arfoxGlassPalette(translucent = theme != Theme.Private)
                     val plateSurfaces =
                         listOf(Color.Black, Color.White, Color.Red, Color.Green, Color.Blue).flatMap { backdrop ->
@@ -76,11 +76,7 @@ class ArfoxMenuStatusCompositionTest {
         compose.runOnIdle {
             assertEquals(Theme.entries.size, actual.size)
             actual.forEach { (theme, checked) ->
-                if (theme == Theme.Private) {
-                    assertEquals(1f, checked.fillAlpha, 0f)
-                } else {
-                    assertTrue("$theme: expected mild normal-menu tint", checked.fillAlpha >= 0.9f && checked.fillAlpha < 1f)
-                }
+                assertEquals("$theme: expected opaque tonal chrome", 1f, checked.fillAlpha, 0f)
                 checked.surfaces.forEach { background ->
                     for (foreground in listOf(checked.success, checked.caution, checked.warning)) {
                         val l1 = foreground.luminance()

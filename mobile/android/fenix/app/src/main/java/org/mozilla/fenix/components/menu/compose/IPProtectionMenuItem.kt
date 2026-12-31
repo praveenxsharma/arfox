@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +38,7 @@ import kotlin.math.roundToLong
 import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.compose.base.list.IconListItem
 import mozilla.components.compose.base.modifier.thenConditional
+import mozilla.components.compose.base.theme.ArdiaTokens
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.feature.ipprotection.store.state.DataVolume
@@ -82,8 +83,8 @@ internal fun IPProtectionMenuItem(
         label = stringResource(R.string.ip_protection_toggle_label),
         modifier =
             Modifier.wrapContentSize()
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(MaterialTheme.colorScheme.surfaceBright)
+                .clip(RoundedCornerShape(ArdiaTokens.Corners.card))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .thenConditional(Modifier.clickable(role = role) { onToggle() }) { isEnabled }
                 .semantics(mergeDescendants = true) {
                     stateDescription = statusDescription
@@ -114,11 +115,7 @@ internal fun IPProtectionMenuItem(
                 state = badgeState(state.status),
             )
 
-            Spacer(Modifier.width(FirefoxTheme.layout.space.dynamic200))
-            VerticalDivider(
-                modifier = Modifier.fillMaxHeight().padding(vertical = FirefoxTheme.layout.space.static100),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            Spacer(Modifier.width(FirefoxTheme.layout.space.static50))
 
             Box(
                 modifier =

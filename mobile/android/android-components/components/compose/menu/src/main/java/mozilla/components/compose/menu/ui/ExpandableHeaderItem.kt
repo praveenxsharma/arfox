@@ -9,8 +9,8 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -56,11 +58,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.compose.base.R as composeBaseR
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.text.value
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.ArfoxMotion
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.MenuItemBadge
 import mozilla.components.compose.menu.data.MenuItemSummary
@@ -114,12 +118,25 @@ fun ExpandableHeaderItem(
     actionButtonText: Text? = null,
     state: MenuItemState = DEFAULT,
     collapseTitle: MenuItemTitle? = null,
+    isFirstInGroup: Boolean = false,
+    isLastInGroup: Boolean = false,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     var headerHeight by remember { mutableIntStateOf(0) }
     val view = LocalView.current
     val context = LocalContext.current
     var shouldMoveFocus by remember { mutableStateOf(false) }
+    val layered = LocalLayeredMenuChrome.current
+    val outerRadius = if (layered) 20.dp else 28.dp
+    val innerRadius = 4.dp
+    val headerTop = if (isFirstInGroup) outerRadius else innerRadius
+    val headerBottom = if (isLastInGroup && (!isExpanded || subMenuItems.isEmpty())) outerRadius else innerRadius
+    val headerShape = RoundedCornerShape(
+        topStart = headerTop,
+        topEnd = headerTop,
+        bottomStart = headerBottom,
+        bottomEnd = headerBottom,
+    )
 
     LaunchedEffect(shouldMoveFocus) {
         if (!shouldMoveFocus) return@LaunchedEffect
@@ -141,7 +158,7 @@ fun ExpandableHeaderItem(
                     onClickEvent?.let { onInteraction(it) }
                 }
             },
-            modifier = modifier.onSizeChanged { headerHeight = it.height },
+            modifier = modifier.clip(headerShape).onSizeChanged { headerHeight = it.height },
             role = role,
             contentDescription = if (isExpanded && collapseTitle != null) null else contentDescription,
             summary = summary,
@@ -163,10 +180,18 @@ fun ExpandableHeaderItem(
             animateEntryOnMount = collapseTitle != null,
         ) {
             subMenuItems.forEachIndexed { index, item ->
+                val childTop = if (hideOnExpand && isFirstInGroup && index == 0) outerRadius else innerRadius
+                val childBottom = if (isLastInGroup && index == subMenuItems.lastIndex) outerRadius else innerRadius
+                val childShape = RoundedCornerShape(
+                    topStart = childTop,
+                    topEnd = childTop,
+                    bottomStart = childBottom,
+                    bottomEnd = childBottom,
+                )
                 MenuListItem(
                     title = item.title,
                     contentDescription = item.contentDescription,
-                    modifier = Modifier.clip(MaterialTheme.shapes.extraSmall),
+                    modifier = Modifier.clip(childShape),
                     role = item.role,
                     summary = item.summary,
                     icon = item.icon,
@@ -286,33 +311,21 @@ private fun MenuItemAnimation(
         expandVertically(
             expandFrom = Alignment.Top,
             initialHeight = { fullHeight -> initialHeight.coerceAtMost(fullHeight) },
-            animationSpec =
-                tween(
-                    durationMillis = ANIMATION_DURATION_MS,
-                    easing = LinearEasing,
-                ),
+            animationSpec = ArfoxMotion.sizeSpring(),
         ) +
             fadeIn(
-                animationSpec =
-                    tween(
-                        durationMillis = ANIMATION_DURATION_MS,
-                        easing = LinearEasing,
-                    ),
+                animationSpec = ArfoxMotion.effectsSpring(),
             )
     val exit =
         shrinkVertically(
             shrinkTowards = Alignment.Top,
-            animationSpec =
-                tween(
-                    durationMillis = ANIMATION_DURATION_MS,
-                    easing = LinearEasing,
-                ),
+            animationSpec = ArfoxMotion.sizeSpring(),
         ) +
             fadeOut(
                 animationSpec =
                     tween(
-                        durationMillis = ANIMATION_DURATION_MS,
-                        easing = LinearEasing,
+                        durationMillis = 160,
+                        easing = ArfoxMotion.emphasizedAccelerate,
                     ),
             )
     val animatedContent: @Composable AnimatedVisibilityScope.() -> Unit = {
@@ -321,7 +334,11 @@ private fun MenuItemAnimation(
         val impressionsEnabled =
             transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
         CompositionLocalProvider(LocalMenuImpressionsEnabled provides impressionsEnabled) {
-            Column(verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static25)) {
+            val gap = if (LocalFloatingMenuChrome.current) 2.dp else AcornTheme.layout.space.static25
+            Column(
+                modifier = if (initialHeight == 0) Modifier.padding(top = gap) else Modifier,
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
                 content()
             }
         }
@@ -346,7 +363,12 @@ private fun ChevronBadge(
     Row(
         modifier =
             Modifier.background(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color =
+                        if (LocalFloatingMenuChrome.current) {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
                     shape = MaterialTheme.shapes.large,
                 )
                 .padding(
@@ -368,15 +390,16 @@ private fun ChevronBadge(
             )
         }
 
+        val chevronRotation by animateFloatAsState(
+            targetValue = if (isExpanded) 180f else 0f,
+            animationSpec = ArfoxMotion.spatialQuick(),
+            label = "menu_chevron_rotation",
+        )
         Icon(
-            painter =
-                if (isExpanded) {
-                    painterResource(id = iconsR.drawable.mozac_ic_chevron_up_20)
-                } else {
-                    painterResource(id = iconsR.drawable.mozac_ic_chevron_down_20)
-                },
+            painter = painterResource(id = iconsR.drawable.mozac_ic_chevron_down_20),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
         )
     }
 }

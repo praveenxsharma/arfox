@@ -6,7 +6,9 @@ package mozilla.components.compose.menu.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -15,11 +17,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
@@ -32,11 +38,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.modifier.onImpression
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.text.value
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.arfoxPressScale
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.MenuItemActionButton
 import mozilla.components.compose.menu.data.MenuItemBadge
@@ -169,23 +177,51 @@ private fun MenuListItemActionButton(
     onClick: (MenuEvent) -> Unit,
 ) {
     if (actionButton != null) {
-        if (actionButton.showDivider) {
-            VerticalDivider(
-                modifier = Modifier.padding(vertical = AcornTheme.layout.space.static100),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-        }
+        if (LocalLayeredMenuChrome.current || LocalFloatingMenuChrome.current) {
+            val interactionSource = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier.padding(end = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.size(36.dp).arfoxPressScale(interactionSource, pressedScale = 0.88f),
+                ) {
+                    IconButton(
+                        onClick = { onClick(actionButton.onClickEvent) },
+                        contentDescription = actionButton.contentDescription.value,
+                        modifier = Modifier.size(36.dp),
+                        interactionSource = interactionSource,
+                    ) {
+                        Icon(
+                            painter = painterResource(actionButton.icon),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        } else {
+            if (actionButton.showDivider) {
+                VerticalDivider(
+                    modifier = Modifier.padding(vertical = AcornTheme.layout.space.static100),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
 
-        IconButton(
-            onClick = { onClick(actionButton.onClickEvent) },
-            contentDescription = actionButton.contentDescription.value,
-            modifier = Modifier.minimumInteractiveComponentSize(),
-        ) {
-            Icon(
-                painter = painterResource(actionButton.icon),
-                contentDescription = null,
-                modifier = Modifier.size(AcornTheme.layout.space.static300),
-            )
+            IconButton(
+                onClick = { onClick(actionButton.onClickEvent) },
+                contentDescription = actionButton.contentDescription.value,
+                modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
+                Icon(
+                    painter = painterResource(actionButton.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(AcornTheme.layout.space.static300),
+                )
+            }
         }
     }
 }

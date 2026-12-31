@@ -151,7 +151,7 @@ class VpnMenuItemProvider(
                     icon = iconsR.drawable.mozac_ic_chevron_right_24,
                     contentDescription = Text.Resource(R.string.ip_protection_navigate_settings),
                     onClickEvent = MenuAction.Navigate.IPProtectionSettings,
-                    showDivider = true,
+                    showDivider = false,
                 ),
             state =
                 when (status) {

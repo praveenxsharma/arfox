@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import mozilla.components.compose.base.badge.BADGE_SIZE_SMALL
 import mozilla.components.compose.base.badge.BadgedIcon
 import mozilla.components.compose.base.text.Text
@@ -53,6 +54,7 @@ internal fun MenuGridItemContent(
     icon: MenuItemIcon,
     state: MenuItemState,
     allowFullTitle: Boolean = false,
+    singleLine: Boolean = false,
 ) {
     val badgedIcon: @Composable () -> Unit = {
         BadgedIcon(
@@ -87,8 +89,9 @@ internal fun MenuGridItemContent(
                 modifier = if (allowFullTitle) Modifier.fillMaxWidth() else Modifier,
                 style = AcornTheme.typography.caption.copy(hyphens = Hyphens.Auto),
                 color = state.contentColor,
-                maxLines = if (allowFullTitle) Int.MAX_VALUE else 2,
-                softWrap = true,
+                maxLines = if (singleLine) 1 else if (allowFullTitle) Int.MAX_VALUE else 2,
+                overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+                softWrap = !singleLine,
                 textAlign = TextAlign.Center,
             )
         }

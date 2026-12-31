@@ -52,7 +52,7 @@ import mozilla.components.compose.base.list.IconListItem
 import mozilla.components.compose.base.list.TextListItem
 import mozilla.components.compose.base.modifier.thenConditional
 import mozilla.components.ui.icons.R as iconsR
-import mozilla.components.compose.base.theme.ArdiaTokens
+import mozilla.components.compose.base.theme.ArfoxMotion
 import mozilla.components.compose.base.theme.ardiaPanelColor
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -319,34 +319,22 @@ internal fun ExpandableMenuItemAnimation(
         enter =
             expandVertically(
                 expandFrom = Alignment.Top,
-                animationSpec =
-                    tween(
-                        durationMillis = ArdiaTokens.Motion.PROFILE_SETTLE_MS,
-                        easing = ArdiaTokens.Motion.easeInOut,
-                    ),
+                animationSpec = mozilla.components.compose.base.theme.ArfoxMotion.sizeSpring(),
             ) +
                 fadeIn(
-                    animationSpec =
-                        tween(
-                            durationMillis = ArdiaTokens.Motion.PROFILE_SETTLE_MS,
-                            easing = ArdiaTokens.Motion.easeInOut,
-                        )
+                    animationSpec = mozilla.components.compose.base.theme.ArfoxMotion.effectsSpring(),
                 ),
         exit =
             shrinkVertically(
                 shrinkTowards = Alignment.Top,
-                animationSpec =
-                    tween(
-                        durationMillis = ArdiaTokens.Motion.PROFILE_SETTLE_MS,
-                        easing = ArdiaTokens.Motion.easeInOut,
-                    ),
+                animationSpec = mozilla.components.compose.base.theme.ArfoxMotion.sizeSpring(),
             ) +
                 fadeOut(
                     animationSpec =
                         tween(
-                            durationMillis = ArdiaTokens.Motion.PROFILE_SETTLE_MS,
-                            easing = ArdiaTokens.Motion.easeInOut,
-                        )
+                            durationMillis = 160,
+                            easing = mozilla.components.compose.base.theme.ArfoxMotion.emphasizedAccelerate,
+                        ),
                 ),
     ) {
         Column {

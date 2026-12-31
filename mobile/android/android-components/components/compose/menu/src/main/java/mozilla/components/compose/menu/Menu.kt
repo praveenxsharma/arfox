@@ -6,6 +6,9 @@ package mozilla.components.compose.menu
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,6 +51,7 @@ import mozilla.components.compose.menu.ui.ListMenuItemsGroup
 import mozilla.components.compose.menu.ui.LocalMenuViewport
 import mozilla.components.compose.menu.ui.LocalLayeredMenuChrome
 import mozilla.components.compose.menu.ui.LocalFloatingMenuChrome
+import mozilla.components.compose.menu.ui.LocalArfoxPrimaryActionLabels
 import mozilla.components.compose.menu.ui.LocalArfoxPrimaryActions
 import mozilla.components.compose.menu.ui.MenuAttribution
 import mozilla.components.compose.menu.ui.MenuGridContainer
@@ -67,6 +71,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param floatingChrome Draw native groups above a single glass-inspired host sheet instead of opaque cards.
  * @param stickyContextLabel Optional current-site host displayed as context in the native sticky control group.
  * @param primaryActionsGroupId Optional group receiving compact, filled primary action tiles.
+ * @param primaryActionShortLabels Optional concise labels for the primary action tiles (preserving full accessibility labels).
  */
 @Suppress("CognitiveComplexMethod")
 @Composable
@@ -78,10 +83,15 @@ fun Menu(
     floatingChrome: Boolean = false,
     stickyContextLabel: String? = null,
     primaryActionsGroupId: String? = null,
+    primaryActionShortLabels: List<String> = emptyList(),
+    onChromeDrag: ((Float) -> Unit)? = null,
+    onChromeDragStart: (() -> Unit)? = null,
+    onChromeDragEnd: ((Float) -> Unit)? = null,
 ) {
     CompositionLocalProvider(
         LocalLayeredMenuChrome provides layeredChrome,
         LocalFloatingMenuChrome provides floatingChrome,
+        LocalArfoxPrimaryActionLabels provides primaryActionShortLabels,
     ) {
         val menuSurfaceColor = when {
             floatingChrome -> Color.Transparent
@@ -91,7 +101,7 @@ fun Menu(
         Surface(
             modifier = if (layeredChrome) {
                 modifier.widthIn(max = 640.dp).fillMaxWidth()
-                    .padding(start = if (floatingChrome) 8.dp else 12.dp, end = if (floatingChrome) 8.dp else 12.dp, bottom = 8.dp)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
             } else {
                 // The conventional native menu owns its own group insets.
                 modifier
@@ -136,6 +146,18 @@ fun Menu(
                     MenuAttribution(attribution = attribution)
                 }
 
+                val chromeDragModifier =
+                    if (onChromeDrag != null) {
+                        Modifier.draggable(
+                            orientation = Orientation.Vertical,
+                            state = rememberDraggableState { delta -> onChromeDrag(delta) },
+                            onDragStarted = { onChromeDragStart?.invoke() },
+                            onDragStopped = { velocity -> onChromeDragEnd?.invoke(velocity) },
+                        )
+                    } else {
+                        Modifier
+                    }
+
                 if (headerGroup != null) {
                     MenuHeader(
                         headerGroup = headerGroup,
@@ -143,6 +165,7 @@ fun Menu(
                         onInteraction = onInteraction,
                         backgroundColor = stickyBackgroundColor,
                         contextLabel = stickyContextLabel,
+                        modifier = chromeDragModifier,
                     )
                 }
 
@@ -170,6 +193,7 @@ fun Menu(
                         onInteraction = onInteraction,
                         backgroundColor = stickyBackgroundColor,
                         contextLabel = stickyContextLabel,
+                        modifier = chromeDragModifier,
                     )
                 }
 
@@ -205,7 +229,7 @@ private fun MenuContent(
                     top = topPadding,
                     bottom = bottomPadding,
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (LocalLayeredMenuChrome.current) 14.dp else AcornTheme.layout.space.static150),
+            verticalArrangement = Arrangement.spacedBy(if (LocalLayeredMenuChrome.current) 12.dp else AcornTheme.layout.space.static150),
         ) {
             scrollableGroups.forEach { group ->
                 item(key = group.id) {
@@ -265,11 +289,12 @@ private fun MenuHeader(
     onInteraction: (MenuEvent) -> Unit,
     backgroundColor: Color,
     contextLabel: String?,
+    modifier: Modifier = Modifier,
 ) {
     val isTitled = headerGroup.isTitledGrid()
     Column(
         modifier =
-            Modifier.background(backgroundColor)
+            modifier.background(backgroundColor)
                 .padding(top = if (isTitled) AcornTheme.layout.space.static100 else AcornTheme.layout.space.static150)
     ) {
         MenuGroupContent(
@@ -294,10 +319,11 @@ private fun MenuFooter(
     onInteraction: (MenuEvent) -> Unit,
     backgroundColor: Color,
     contextLabel: String?,
+    modifier: Modifier = Modifier,
 ) {
     val isTitled = footerGroup.isTitledGrid()
     val bottomPadding = if (isTitled) 0.dp else AcornTheme.layout.space.static150
-    Column(modifier = Modifier.background(backgroundColor).padding(bottom = bottomPadding)) {
+    Column(modifier = modifier.background(backgroundColor).padding(bottom = bottomPadding)) {
         if (showDivider) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }

@@ -5,6 +5,9 @@
 package org.mozilla.fenix.components.menu.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,18 +56,20 @@ fun MenuDialogBottomSheet(
         ),
     floatingChrome: Boolean = false,
     translucentChrome: Boolean = false,
+    onSheetDragStart: (() -> Unit)? = null,
+    onSheetDrag: ((Float) -> Unit)? = null,
+    onSheetDragEnd: ((Float) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val panelShape = if (floatingChrome) RoundedCornerShape(ArdiaTokens.Corners.sheet) else cornerShape
-    val palette = if (floatingChrome) arfoxGlassPalette(translucentChrome) else null
+    val panelShape = cornerShape
+    val palette = if (floatingChrome) arfoxGlassPalette(translucent = false) else null
     Box {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
                     .then(
                         if (palette != null) {
-                            Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
-                                .clip(panelShape).arfoxGlassPlate(palette, panelShape)
+                            Modifier.clip(panelShape).arfoxGlassPlate(palette, panelShape)
                         } else {
                             Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, panelShape)
                         }
@@ -79,6 +84,9 @@ fun MenuDialogBottomSheet(
                     contentDescription = menuHandleState.contentDescription,
                     isMenuDragBarDark = menuHandleState.useDarkBackground && !floatingChrome,
                     cornerShape = panelShape,
+                    onDragStart = onSheetDragStart,
+                    onDrag = onSheetDrag,
+                    onDragEnd = onSheetDragEnd,
                 )
             }
 
@@ -103,10 +111,25 @@ private fun MenuBottomSheetHandle(
             topStart = ArdiaTokens.Corners.sheet,
             topEnd = ArdiaTokens.Corners.sheet,
         ),
+    onDragStart: (() -> Unit)? = null,
+    onDrag: ((Float) -> Unit)? = null,
+    onDragEnd: ((Float) -> Unit)? = null,
 ) {
+    val dragModifier =
+        if (onDrag != null) {
+            Modifier.draggable(
+                orientation = Orientation.Vertical,
+                state = rememberDraggableState { delta -> onDrag(delta) },
+                onDragStarted = { onDragStart?.invoke() },
+                onDragStopped = { velocity -> onDragEnd?.invoke(velocity) },
+            )
+        } else {
+            Modifier
+        }
     Column(
         modifier =
             Modifier.fillMaxWidth()
+                .then(dragModifier)
                 .background(
                     color =
                         if (isMenuDragBarDark) {

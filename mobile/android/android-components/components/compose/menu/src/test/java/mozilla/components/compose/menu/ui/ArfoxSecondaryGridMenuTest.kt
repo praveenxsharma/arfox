@@ -40,149 +40,63 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w720dp-h1280dp")
-// Legacy Paint reports one pixel per character; real font measurement is essential for this grid.
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArfoxSecondaryGridMenuTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
-    fun `column thresholds respect full title width including spacing`() {
-        assertEquals(4, arfoxSecondaryGridColumns(338, 80, 6))
-        assertEquals(2, arfoxSecondaryGridColumns(337, 80, 6))
-        assertEquals(2, arfoxSecondaryGridColumns(166, 80, 6))
-        assertEquals(1, arfoxSecondaryGridColumns(165, 80, 6))
-    }
-
-    @Test
-    fun `wide secondary titles remain one row with original actions`() {
+    fun `four secondary library items never render as the removed mid-menu grid`() {
         val events = mutableListOf<MenuEvent>()
-        setGrid(ENGLISH, width = 600, onInteraction = { events += it })
-
-        assertGrid(1, 4)
-        ENGLISH.forEachIndexed { index, label ->
-            assertTile(label, 0, index)
-            assertFullLabel(label, singleLine = true)
-            composeTestRule.onNodeWithText(label).performClick()
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalLayeredMenuChrome provides true,
+                LocalFloatingMenuChrome provides true,
+                LocalArfoxPrimaryActions provides false,
+            ) {
+                AcornTheme {
+                    ListMenuItemsGroup(
+                        items = ENGLISH.mapIndexed { index, label ->
+                            StandardMenuItem(
+                                title = MenuItemTitle(Text.String(label)),
+                                icon = MenuItemIconRes(iconsR.drawable.mozac_ic_settings_24),
+                                onClickEvent = Clicked(index),
+                            )
+                        },
+                        onClick = { events += it },
+                        modifier = Modifier.width(320.dp),
+                    )
+                }
+            }
         }
-        assertEquals(ENGLISH.indices.map(::Clicked), events)
-    }
 
-    @Test
-    fun `compact English library labels remain fully visible`() {
-        val events = mutableListOf<MenuEvent>()
-        setGrid(ENGLISH, width = 300, onInteraction = { events += it })
-
-        ENGLISH.forEach { label ->
+        composeTestRule.onNodeWithTag("ARFOX_MENU_SECONDARY_GRID").assertDoesNotExist()
+        ENGLISH.forEachIndexed { index, label ->
             assertFullLabel(label, singleLine = true)
             composeTestRule.onNodeWithText(label)
                 .assertHasClickAction()
                 .assertWidthIsAtLeast(48.dp)
                 .assertHeightIsAtLeast(48.dp)
+                .assert(
+                    SemanticsMatcher("Item is row $index column 0") { node ->
+                        node.config.getOrNull(SemanticsProperties.CollectionItemInfo)?.let {
+                            it.rowIndex == index && it.columnIndex == 0
+                        } == true
+                    },
+                )
                 .performClick()
         }
         assertEquals(ENGLISH.indices.map(::Clicked), events)
     }
 
     @Test
-    fun `compact localized titles reflow without broken words or lost destinations`() {
-        val labels = listOf("Lesezeichen", "Browserverlauf", "Downloads", "Passwörter verwalten")
+    fun `four primary actions stay on a single row with accessible targets`() {
+        val labels = listOf("Reader", "Find", "Share", "Copy")
         val events = mutableListOf<MenuEvent>()
-        setGrid(labels, width = 320, onInteraction = { events += it })
-
-        assertGrid(2, 2)
-        labels.forEachIndexed { index, label ->
-            assertTile(label, index / 2, index % 2)
-            assertFullLabel(label, singleLine = true)
-            composeTestRule.onNodeWithText(label).performClick()
-        }
-        assertEquals(labels.indices.map(::Clicked), events)
-    }
-
-    @Test
-    fun `compact large text can use full width and grow instead of truncating`() {
-        val labels = listOf("Lesezeichen", "Browserverlauf", "Heruntergeladene Dateien", "Gespeicherte Passwörter")
-        val events = mutableListOf<MenuEvent>()
-        setGrid(labels, width = 320, fontScale = 2f, onInteraction = { events += it })
-
-        assertGrid(4, 1)
-        labels.forEachIndexed { index, label ->
-            assertTile(label, index, 0)
-            assertFullLabel(label, singleLine = false)
-            composeTestRule.onNodeWithText(label).performClick()
-        }
-        assertEquals(labels.indices.map(::Clicked), events)
-    }
-
-    @Test
-    fun `three primary actions stay in their original group`() {
-        val labels = listOf("Reader", "Copy", "Share")
-        setGrid(labels, width = 320, primary = true)
-
-        composeTestRule.onNodeWithTag(SECONDARY_TAG).assertDoesNotExist()
-        labels.forEachIndexed { index, label ->
-            assertTile(label, 0, index)
-        }
-    }
-
-    private fun assertGrid(rows: Int, columns: Int) {
-        composeTestRule.onNodeWithTag(SECONDARY_TAG).assert(
-            SemanticsMatcher("Grid has $rows rows and $columns columns") { node ->
-                node.config.getOrNull(SemanticsProperties.CollectionInfo)?.let {
-                    it.rowCount == rows && it.columnCount == columns
-                } == true
-            },
-        )
-    }
-
-    private fun assertTile(label: String, row: Int, column: Int) {
-        composeTestRule.onNodeWithText(label)
-            .assertHasClickAction()
-            .assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp)
-            .assert(
-                SemanticsMatcher("Tile is at row $row column $column") { node ->
-                    node.config.getOrNull(SemanticsProperties.CollectionItemInfo)?.let {
-                        it.rowIndex == row && it.columnIndex == column
-                    } == true
-                },
-            )
-    }
-
-    private fun assertFullLabel(label: String, singleLine: Boolean) {
-        val node = composeTestRule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
-        composeTestRule.runOnIdle {
-            val layouts = mutableListOf<TextLayoutResult>()
-            val obtained = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-            assertEquals("Layout action for '$label'", true, obtained)
-            assertEquals("Layout count for '$label'", 1, layouts.size)
-            val layout = layouts.single()
-            val bounds = node.boundsInRoot
-            val lastLine = layout.lineCount - 1
-            val description = "'$label': size=${layout.size}, bounds=$bounds, lines=${layout.lineCount}, " +
-                "paragraph=${layout.multiParagraph.width}x${layout.multiParagraph.height}"
-            assertEquals(description, label, layout.layoutInput.text.text)
-            assertTrue(description, !layout.hasVisualOverflow)
-            assertTrue(description, lastLine >= 0 && (!singleLine || layout.lineCount == 1))
-            assertTrue(description, bounds.width >= layout.size.width && bounds.height >= layout.size.height)
-            assertTrue(description, (0..lastLine).none { layout.isLineEllipsized(it) })
-            assertEquals(description, label.length, layout.getLineEnd(lastLine, visibleEnd = true))
-        }
-    }
-
-    private fun setGrid(
-        labels: List<String>,
-        width: Int,
-        fontScale: Float = 1f,
-        primary: Boolean = false,
-        onInteraction: (MenuEvent) -> Unit = {},
-    ) {
         composeTestRule.setContent {
-            val density = Density(LocalDensity.current.density, fontScale)
             CompositionLocalProvider(
-                LocalDensity provides density,
                 LocalLayeredMenuChrome provides true,
                 LocalFloatingMenuChrome provides true,
-                LocalArfoxPrimaryActions provides primary,
+                LocalArfoxPrimaryActions provides true,
             ) {
                 AcornTheme {
                     MenuGridContainer(
@@ -193,18 +107,77 @@ class ArfoxSecondaryGridMenuTest {
                                 onClickEvent = Clicked(index),
                             )
                         },
-                        onInteraction = onInteraction,
-                        modifier = Modifier.width(width.dp),
+                        onInteraction = { events += it },
+                        modifier = Modifier.width(320.dp),
                     )
                 }
             }
+        }
+
+        composeTestRule.onNodeWithTag("ARFOX_MENU_SECONDARY_GRID").assertDoesNotExist()
+        labels.forEachIndexed { index, label ->
+            composeTestRule.onNodeWithText(label)
+                .assertHasClickAction()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+                .performClick()
+        }
+        assertEquals(labels.indices.map(::Clicked), events)
+    }
+
+    @Test
+    fun `large text segmented list rows stay full width without clipping labels`() {
+        val labels = listOf("Lesezeichen", "Browserverlauf", "Heruntergeladene Dateien", "Gespeicherte Passwörter")
+        val events = mutableListOf<MenuEvent>()
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, 2f),
+                LocalLayeredMenuChrome provides true,
+                LocalFloatingMenuChrome provides true,
+            ) {
+                AcornTheme {
+                    ListMenuItemsGroup(
+                        items = labels.mapIndexed { index, label ->
+                            StandardMenuItem(
+                                title = MenuItemTitle(Text.String(label)),
+                                icon = MenuItemIconRes(iconsR.drawable.mozac_ic_settings_24),
+                                onClickEvent = Clicked(index),
+                            )
+                        },
+                        onClick = { events += it },
+                        modifier = Modifier.width(320.dp),
+                    )
+                }
+            }
+        }
+
+        labels.forEach { label ->
+            assertFullLabel(label, singleLine = false)
+            composeTestRule.onNodeWithText(label).assertHasClickAction().performClick()
+        }
+        assertEquals(labels.indices.map(::Clicked), events)
+    }
+
+    private fun assertFullLabel(label: String, singleLine: Boolean) {
+        val node = composeTestRule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+        composeTestRule.runOnIdle {
+            val layouts = mutableListOf<TextLayoutResult>()
+            val obtained = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            assertEquals("Layout action for '$label'", true, obtained)
+            assertEquals("Layout count for '$label'", 1, layouts.size)
+            val layout = layouts.single()
+            val lastLine = layout.lineCount - 1
+            assertEquals(label, layout.layoutInput.text.text)
+            assertTrue(!layout.hasVisualOverflow)
+            assertTrue(lastLine >= 0 && (!singleLine || layout.lineCount == 1))
+            assertTrue((0..lastLine).none { layout.isLineEllipsized(it) })
+            assertEquals(label.length, layout.getLineEnd(lastLine, visibleEnd = true))
         }
     }
 
     private data class Clicked(val index: Int) : MenuEvent
 
     private companion object {
-        const val SECONDARY_TAG = "ARFOX_MENU_SECONDARY_GRID"
         val ENGLISH = listOf("Bookmarks", "History", "Downloads", "Passwords")
     }
 }

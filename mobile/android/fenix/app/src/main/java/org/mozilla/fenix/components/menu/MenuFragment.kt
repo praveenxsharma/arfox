@@ -5,10 +5,8 @@
 package org.mozilla.fenix.components.menu
 
 import android.animation.ValueAnimator
-import android.app.ActivityManager
 import android.app.Dialog
 import android.content.Context
-import android.content.DialogInterface
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -18,7 +16,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -28,8 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -106,9 +104,18 @@ import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.translations.TranslationsEnabledSettings
 
 private const val EXPANDED_OFFSET = 56
-private const val HIDING_FRICTION = 0.9f
-private const val MENU_ANIMATION_DURATION = 300L
-private const val MENU_ANIMATION_START_OFFSET_RATIO = 0.2f
+private const val HIDING_FRICTION = 0.25f
+private const val MENU_DRAG_DISMISS_VELOCITY_PX = 900f
+private const val MENU_DRAG_DISMISS_RATIO = 0.22f
+private const val MENU_DRAG_EXPAND_DP = 44
+private const val MENU_TOP_HANDLE_GUARD_DP = 48
+private const val MENU_BOTTOM_BAR_GUARD_DP = 92
+private const val MENU_ANIMATION_DURATION = 320L
+private const val MENU_SETTLE_DURATION = 260L
+private const val MENU_DISMISS_DURATION = 200L
+private const val MENU_ANIMATION_START_OFFSET_RATIO = 0.16f
+private val MENU_EMPHASIZED_DECEL = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+private val MENU_EMPHASIZED_ACCEL = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
 private const val PRIVATE_HOME_MENU_BACKGROUND_ALPHA = 100
 private const val KEY_CUSTOMIZE_MENU_BANNER_SHOWN = "customize_menu_banner_shown"
 
@@ -117,8 +124,6 @@ class MenuFragment : BottomSheetDialogFragment() {
     private val args by navArgs<MenuFragmentArgs>()
     private val snackbarHostState = SnackbarHostState()
     private var bottomSheetBehavior: BottomSheetBehavior<View>? = null
-    private var arfoxMenuBackdrop: ArfoxMenuBackdrop? = null
-    private var arfoxMenuWindowReady by mutableStateOf(false)
     private var wasCustomizeMenuBannerShown = false
 
     private val ipProtectionSnackbarBinding = ViewBoundFeatureWrapper<IPProtectionSnackbarBinding>()
@@ -170,13 +175,15 @@ class MenuFragment : BottomSheetDialogFragment() {
             bottomSheet.setBackgroundResource(R.drawable.bottom_sheet_with_top_rounded_corners)
         }
 
-        // https://bugzilla.mozilla.org/show_bug.cgi?id=1982004
+        // Smooth M3 emphasized decelerate entrance without jarring cartoon overshoot.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && ValueAnimator.areAnimatorsEnabled()) {
             bottomSheet.translationY = bottomSheet.height * MENU_ANIMATION_START_OFFSET_RATIO
+            bottomSheet.alpha = 0.90f
             bottomSheet
                 .animate()
                 .translationY(0f)
-                .setInterpolator(OvershootInterpolator())
+                .alpha(1f)
+                .setInterpolator(MENU_EMPHASIZED_DECEL)
                 .setDuration(MENU_ANIMATION_DURATION)
                 .start()
         }
@@ -184,70 +191,102 @@ class MenuFragment : BottomSheetDialogFragment() {
         bottomSheetBehavior =
             BottomSheetBehavior.from(bottomSheet).apply {
                 maxWidth = calculateMenuSheetWidth()
-                peekHeight = resources.displayMetrics.heightPixels
+                peekHeight = (resources.displayMetrics.heightPixels * MENU_HALF_HEIGHT_RATIO).toInt()
                 maxHeight = calculateMenuSheetHeight()
-                skipCollapsed = true
-                state = BottomSheetBehavior.STATE_EXPANDED
+                skipCollapsed = false
+                state = BottomSheetBehavior.STATE_COLLAPSED
                 hideFriction = HIDING_FRICTION
             }
-        configureArfoxBackdrop(dialog)
-    }
-
-    private fun configureArfoxBackdrop(dialog: BottomSheetDialog) {
-        // The static plate is independent from compositor blur support, including pre-31 and
-        // low-RAM devices. Do not make it translucent before the actual dialog is attached.
-        arfoxMenuWindowReady = dialog.window?.decorView?.isAttachedToWindow == true
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        arfoxMenuBackdrop?.close()
-        arfoxMenuBackdrop = null
-        if (!arfoxMenuWindowReady || !isArfoxBackdropEligible()) return
-        arfoxMenuBackdrop = dialog.window?.let { window ->
-            ArfoxMenuBackdrop(window, ::isArfoxBackdropEligible).also { it.start() }
-        }
-    }
-
-    private fun isArfoxBackdropEligible(): Boolean {
-        val host = activity ?: return false
-        return arfoxMenuBackdropAllowed(
-            accessPoint = args.accessPoint,
-            privateMode = host.components.appStore.state.mode.isPrivate,
-            selectedTabPrivate = host.components.core.store.state.selectedTab?.content?.private,
-            secureWindow = (host.window.attributes.flags and FLAG_SECURE) != 0 ||
-                ((dialog?.window?.attributes?.flags ?: FLAG_SECURE) and FLAG_SECURE) != 0,
-            sdk = Build.VERSION.SDK_INT,
-            animationsEnabled = ValueAnimator.areAnimatorsEnabled(),
-            lowRamDevice = host.getSystemService(ActivityManager::class.java)?.isLowRamDevice,
-        )
-    }
-
-    private fun releaseArfoxBackdrop() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            arfoxMenuBackdrop?.close()
-        }
-        arfoxMenuBackdrop = null
-        arfoxMenuWindowReady = false
-    }
-
-    override fun onDismiss(dialog: DialogInterface) {
-        releaseArfoxBackdrop()
-        super.onDismiss(dialog)
+        refreshWindowFlags()
     }
 
     override fun onStart() {
         super.onStart()
-        // An already-shown sheet can return from the background without a new OnShow callback.
-        if (bottomSheetBehavior != null && arfoxMenuBackdrop == null) {
-            (dialog as? BottomSheetDialog)?.takeIf { it.isShowing }?.let(::configureArfoxBackdrop)
-        }
+        refreshWindowFlags()
     }
 
-    override fun onStop() {
-        releaseArfoxBackdrop()
-        super.onStop()
+    private fun refreshWindowFlags() {
+        hostSecureFlag = (activity?.window?.attributes?.flags ?: FLAG_SECURE) and FLAG_SECURE
+        dialogSecureFlag = (dialog?.window?.attributes?.flags ?: FLAG_SECURE) and FLAG_SECURE
+    }
+
+    private var hostSecureFlag by mutableIntStateOf(FLAG_SECURE)
+    private var dialogSecureFlag by mutableIntStateOf(FLAG_SECURE)
+
+    private var sheetDragStartTranslationY = 0f
+    private var sheetDragDeltaTotal = 0f
+
+    private fun sheetView(): View? = dialog?.findViewById(materialR.id.design_bottom_sheet)
+
+    private fun handleSheetDragStart() {
+        val sheet = sheetView() ?: return
+        sheet.animate().cancel()
+        sheetDragStartTranslationY = sheet.translationY
+        sheetDragDeltaTotal = 0f
+    }
+
+    private fun handleSheetDrag(deltaY: Float) {
+        val sheet = sheetView() ?: return
+        sheetDragDeltaTotal += deltaY
+        val target = (sheet.translationY + deltaY).coerceAtLeast(0f)
+        sheet.translationY = target
+        val fadeRange = sheet.height.toFloat().coerceAtLeast(400f)
+        sheet.alpha = (1f - (target / fadeRange) * 0.25f).coerceIn(0.75f, 1f)
+    }
+
+    private fun handleSheetDragEnd(velocityY: Float) {
+        val sheet = sheetView() ?: return
+        val behavior = bottomSheetBehavior
+        val density = resources.displayMetrics.density
+        val dismissThreshold = (sheet.height * MENU_DRAG_DISMISS_RATIO).coerceAtLeast(96f * density)
+        val draggedDistance = sheet.translationY - sheetDragStartTranslationY
+
+        when {
+            velocityY > MENU_DRAG_DISMISS_VELOCITY_PX || sheet.translationY > dismissThreshold -> {
+                sheet.animate()
+                    .translationY(sheet.height.toFloat().coerceAtLeast(600f))
+                    .alpha(0.6f)
+                    .setInterpolator(MENU_EMPHASIZED_ACCEL)
+                    .setDuration(MENU_DISMISS_DURATION)
+                    .withEndAction {
+                        if (isAdded) {
+                            dismissAllowingStateLoss()
+                        }
+                    }
+                    .start()
+            }
+            sheetDragDeltaTotal < -(MENU_DRAG_EXPAND_DP * density) &&
+                behavior?.state == BottomSheetBehavior.STATE_COLLAPSED -> {
+                sheet.animate()
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setInterpolator(MENU_EMPHASIZED_DECEL)
+                    .setDuration(MENU_SETTLE_DURATION)
+                    .start()
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            }
+            behavior?.state == BottomSheetBehavior.STATE_EXPANDED && draggedDistance > (48f * density) -> {
+                sheet.animate()
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setInterpolator(MENU_EMPHASIZED_DECEL)
+                    .setDuration(MENU_SETTLE_DURATION)
+                    .start()
+                behavior.state = BottomSheetBehavior.STATE_COLLAPSED
+            }
+            else -> {
+                sheet.animate()
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setInterpolator(MENU_EMPHASIZED_DECEL)
+                    .setDuration(MENU_SETTLE_DURATION)
+                    .start()
+            }
+        }
+        sheetDragDeltaTotal = 0f
     }
 
     override fun onDestroyView() {
-        releaseArfoxBackdrop()
         bottomSheetBehavior = null
         super.onDestroyView()
     }
@@ -256,6 +295,7 @@ class MenuFragment : BottomSheetDialogFragment() {
         super.onConfigurationChanged(newConfig)
         bottomSheetBehavior?.apply {
             maxWidth = calculateMenuSheetWidth()
+            peekHeight = (resources.displayMetrics.heightPixels * MENU_HALF_HEIGHT_RATIO).toInt()
             maxHeight = calculateMenuSheetHeight()
         }
     }
@@ -299,21 +339,20 @@ class MenuFragment : BottomSheetDialogFragment() {
         val haptics = LocalHapticFeedback.current
         val floatingChrome = args.accessPoint != MenuAccessPoint.External
         val privateMode = context.components.appStore.observeAsComposableState { it.mode.isPrivate }.value
-        val secureHost = ((activity?.window?.attributes?.flags ?: FLAG_SECURE) and FLAG_SECURE) != 0
-        val secureDialog = ((dialog?.window?.attributes?.flags ?: FLAG_SECURE) and FLAG_SECURE) != 0
+        val secureHost = hostSecureFlag != 0
+        val secureDialog = dialogSecureFlag != 0
         val selectedTabPrivate = if (args.accessPoint == MenuAccessPoint.Browser || args.accessPoint == MenuAccessPoint.Home) {
             context.components.core.store.observeAsComposableState { it.selectedTab?.content?.private }.value
         } else {
             null
         }
-        // No stale native-availability callback can keep tint enabled after a mode transition.
-        val translucentChrome = arfoxMenuTintAllowed(
+        val allowSiteContext = arfoxMenuTintAllowed(
             accessPoint = args.accessPoint,
             privateMode = privateMode,
             selectedTabPrivate = selectedTabPrivate,
-            secureWindow = !arfoxMenuWindowReady || secureHost || secureDialog,
+            secureWindow = secureHost || secureDialog,
         )
-        val currentUrl = if (args.accessPoint == MenuAccessPoint.Browser && translucentChrome) {
+        val currentUrl = if (args.accessPoint == MenuAccessPoint.Browser && allowSiteContext) {
             context.components.core.store.observeAsComposableState {
                 it.selectedTab?.takeUnless { tab -> tab.content.private }?.content?.url
             }.value
@@ -321,11 +360,6 @@ class MenuFragment : BottomSheetDialogFragment() {
             null
         }
         val siteContextLabel = remember(currentUrl) { arfoxMenuHost(currentUrl) }
-        LaunchedEffect(privateMode, selectedTabPrivate, secureHost, secureDialog) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                arfoxMenuBackdrop?.refresh()
-            }
-        }
         val isMenuCustomizationAllowed = remember {
             (args.accessPoint == MenuAccessPoint.Browser || args.accessPoint == MenuAccessPoint.Home) &&
                 context.components.settings.isMenuCustomizationScreenEnabled
@@ -374,12 +408,15 @@ class MenuFragment : BottomSheetDialogFragment() {
                         ),
                     snackbarHostState = snackbarHostState,
                     floatingChrome = floatingChrome,
-                    translucentChrome = translucentChrome,
+                    translucentChrome = false,
                     cornerShape =
                         RoundedCornerShape(
                             topStart = ArdiaTokens.Corners.sheet,
                             topEnd = ArdiaTokens.Corners.sheet,
                         ),
+                    onSheetDragStart = ::handleSheetDragStart,
+                    onSheetDrag = ::handleSheetDrag,
+                    onSheetDragEnd = ::handleSheetDragEnd,
                 ) {
                     Menu(
                         store = menuStore,
@@ -389,6 +426,16 @@ class MenuFragment : BottomSheetDialogFragment() {
                         floatingChrome = floatingChrome,
                         stickyContextLabel = siteContextLabel,
                         primaryActionsGroupId = ARFOX_MENU_ACTIONS,
+                        primaryActionShortLabels =
+                            listOf(
+                                stringResource(R.string.arfox_menu_tile_reader),
+                                stringResource(R.string.arfox_menu_tile_find),
+                                stringResource(R.string.arfox_menu_tile_share),
+                                stringResource(R.string.arfox_menu_tile_copy),
+                            ),
+                        onChromeDragStart = ::handleSheetDragStart,
+                        onChromeDrag = ::handleSheetDrag,
+                        onChromeDragEnd = ::handleSheetDragEnd,
                     )
                 }
 
@@ -650,6 +697,12 @@ private suspend fun PointerInputScope.detectLongPress(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val startPosition = down.position
+        // Leave the top handle and bottom sticky navigation bar free for press-and-drag gestures.
+        val topGuardPx = MENU_TOP_HANDLE_GUARD_DP.dp.toPx()
+        val bottomGuardPx = MENU_BOTTOM_BAR_GUARD_DP.dp.toPx()
+        if (startPosition.y < topGuardPx || startPosition.y > size.height - bottomGuardPx) {
+            return@awaitEachGesture
+        }
 
         if (awaitLongPressOrCancellation(down.id, startPosition)) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -709,6 +762,8 @@ private class MenuBottomSheetDialog(
         return super.onKeyDown(keyCode, event)
     }
 }
+
+private const val MENU_HALF_HEIGHT_RATIO = 0.56f
 
 /** The menu shows only the web host, never credentials, query, file URLs or private page contents. */
 internal fun arfoxMenuHost(url: String?): String? = url?.let {
