@@ -1504,6 +1504,30 @@ abstract class BaseBrowserFragment :
                 .collect { tab -> pipModeChanged(tab) }
         }
 
+        // Disable pull-to-refresh on vertical short-video feeds (Shorts/Reels/TikTok) so it never fights swiping.
+        store.flowScoped(viewLifecycleOwner, Dispatchers.Main) { flow ->
+            flow
+                .mapNotNull { state -> state.findTabOrCustomTabOrSelectedTab(customTabSessionId)?.content?.url }
+                .distinctUntilChanged()
+                .collect { url ->
+                    val allowPtr = shouldPullToRefreshBeEnabled() &&
+                        !org.mozilla.fenix.gecko.ArfoxPerformancePrefs.isShortVideoFeed(url)
+                    binding.swipeRefresh.isEnabled = allowPtr
+                }
+        }
+
+        // Handle "Full-page screenshot" requests dispatched from the browser `•••` menu.
+        viewLifecycleOwner.lifecycleScope.launch {
+            ArfoxScreenshotTrigger.requests.collect {
+                ArfoxFullPageScreenshot.captureAndSave(
+                    context = requireContext(),
+                    anchorView = binding.browserLayout,
+                    engineView = binding.engineView,
+                    scope = viewLifecycleOwner.lifecycleScope,
+                )
+            }
+        }
+
         binding.swipeRefresh.isEnabled = shouldPullToRefreshBeEnabled()
 
         if (binding.swipeRefresh.isEnabled) {

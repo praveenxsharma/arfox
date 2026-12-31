@@ -72,6 +72,7 @@ object GeckoProvider {
         }
 
         val geckoRuntime = GeckoRuntime.create(context, runtimeSettings)
+        ArfoxPerformancePrefs.applyAll(settings)
 
         geckoRuntime.autocompleteStorageDelegate =
             GeckoAutocompleteStorageDelegate(
@@ -143,7 +144,9 @@ object GeckoProvider {
                 .isolatedProcessEnabled(context.components.settings.isIsolatedProcessEnabled)
                 .appZygoteProcessEnabled(context.components.settings.isAppZygoteEnabled)
 
-        if (FxNimbus.features.fission.value().shouldUseNimbus) {
+        if (context.components.settings.arfoxPerfFissionDisabled) {
+            builder.fissionEnabled(false)
+        } else if (FxNimbus.features.fission.value().shouldUseNimbus) {
             builder.fissionEnabled(FxNimbus.features.fission.value().enabled)
         }
 

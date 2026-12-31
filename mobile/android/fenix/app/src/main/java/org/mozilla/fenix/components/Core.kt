@@ -126,6 +126,7 @@ import org.mozilla.fenix.components.search.SearchWidgetMiddleware
 import org.mozilla.fenix.downloads.DownloadService
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isLargeWindow
+import org.mozilla.fenix.gecko.ArfoxBackgroundPlayExtension
 import org.mozilla.fenix.gecko.GeckoProvider
 import org.mozilla.fenix.historymetadata.DefaultHistoryMetadataService
 import org.mozilla.fenix.historymetadata.HistoryMetadataMiddleware
@@ -459,6 +460,10 @@ class Core(
                 )
 
                 MediaSessionFeature(context, MediaSessionService::class.java, this).start()
+                ArfoxBackgroundPlayExtension.sync(
+                    engine = engine,
+                    enabled = context.components.settings.arfoxBackgroundAudioEnabled,
+                )
                 if (context.components.settings.isPictureInPictureWindowAvailable) {
                     PictureInPictureWindowFeature(context, this, PictureInPictureActivity::class.java).start()
                 }
