@@ -88,3 +88,12 @@ Keep the last successful immutable source+APK pair. If a migration fails, use th
 Mozilla MPL-covered files retain their [MPL-2.0](LICENSE) notices; other components retain their own original terms, copyrights and notices. Ardia’s [upstream NOTICE](https://github.com/ardia-browser/ardia/blob/ec629e83de166299de29a0204e26eea0f2592e55/NOTICE) distinguishes its Apache-2.0 authored source from the GPLv3 distributed application/engine. The existing theme's reference-derived palette and corner-radius tokens are conservatively attributed in [NOTICE](NOTICE), alongside confirmed inherited Apache-2.0 material. Do not infer permission for other code, assets, marks or services. Follow the [legal and open-source release gate](docs/legal-release-gate.md) before public source publication or APK redistribution; the initial source notices are not complete binary/license clearance.
 
 For each rebuild, append exact upstream version/tag/SHA, overlay pin, Codex commit, CI run, checksum/manifest, test devices and results, acceptance/rejection and follow-up. Update this guide with pin, workflow, and ownership changes.
+
+## Local signed release history (`0.1.0`–`0.2.4`)
+
+Subsequent iterations target `com.overengineer.arfox` under `over-engineer-org` (website: https://over-engineer-org.github.io/arfox-pages/), built locally against the pinned Mozilla `164.0a1` checkout (`1d566c853d13bc359b833886e31de753c657e107`) using a persistent RSA-4096 v2 keystore kept outside Git. Note: these local APKs were built with `-PdisableOptimization -x lintVitalRelease` (for 8 GB RAM hosts) and without re-running JVM unit tests; CI/public releases should enable R8 minification, resource shrinking, and lint.
+
+- See [docs/whats-new.md](docs/whats-new.md) for per-version changes (`0.1.0` through `0.2.4`) and verified SHA-256 / MD5 checksums.
+- See [docs/features-and-architecture.md](docs/features-and-architecture.md) for the updated patch map covering `ArfoxMotion`, `ArfoxThemePalette`, `ArfoxAppearancePreference`, `ArfoxOnboardingScreen`, `ArfoxPerformancePrefs`, `ArfoxBackgroundPlayExtension`, `ArfoxFullPageScreenshot`, `ArfoxScrolledUrlPill`, `TabPreview`, `CustomTabBrowserToolbarMiddleware`, and the revamped `CustomizationFragment`.
+- User-facing About pages live at `docs/whats-new.md`, `docs/support.md`, `docs/privacy.md`, and `docs/your-rights.md`.
+- Complete [docs/legal-release-gate.md](docs/legal-release-gate.md) before public binary distribution.
